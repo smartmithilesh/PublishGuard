@@ -43,15 +43,10 @@ final class Text {
 			return null;
 		}
 
-		$text = preg_replace(
-			array(
-				'/<!--.*?(?:-->|$)/s',
-				'#<(script|style|template)\b[^>]*>.*?(?:</\1\s*>|$)#is',
-				'#</?[a-zA-Z][^>]*>#',
-			),
-			array( ' ', ' ', ' ' ),
-			$markup
-		);
+		// Comments and script/style/template elements are removed by a linear
+		// scan: lazy regular expressions hit PCRE's backtrack limit on large
+		// blocks, which would make content rules unevaluable.
+		$text = preg_replace( '#</?[a-zA-Z][^>]*>#', ' ', self::strip_hidden( $markup ) );
 
 		if ( null !== $text && $strip_shortcodes ) {
 			$text = preg_replace( '#\[\[?/?[a-zA-Z][\w-]*(?:[\s/][^\[\]]*)?\]\]?#u', ' ', $text );
@@ -62,6 +57,73 @@ final class Text {
 		}
 
 		return html_entity_decode( $text, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, 'UTF-8' );
+	}
+
+	/**
+	 * Remove HTML comments and script, style and template elements (with
+	 * their contents) in one pass. An unclosed comment or element runs to the
+	 * end of the markup, as in a browser. Each removed part becomes a space.
+	 *
+	 * @param string $markup Markup.
+	 */
+	private static function strip_hidden( string $markup ): string {
+		$out    = '';
+		$copy   = 0; // Start of markup not yet copied to $out.
+		$search = 0;
+		$length = strlen( $markup );
+
+		for ( $open = strpos( $markup, '<' ); false !== $open; $open = strpos( $markup, '<', $search ) ) {
+			$end = null;
+			if ( 0 === substr_compare( $markup, '<!--', $open, 4 ) ) {
+				$close = strpos( $markup, '-->', $open + 4 );
+				$end   = false === $close ? $length : $close + 3;
+			} else {
+				foreach ( array( 'script', 'style', 'template' ) as $tag ) {
+					$name_end = $open + 1 + strlen( $tag );
+					if ( $name_end > $length || 0 !== substr_compare( $markup, $tag, $open + 1, strlen( $tag ), true )
+						|| ( $name_end < $length && ( ctype_alnum( $markup[ $name_end ] ) || '_' === $markup[ $name_end ] ) ) ) {
+						continue;
+					}
+					$end = self::element_end( $markup, $tag, $name_end );
+					break;
+				}
+			}
+
+			if ( null === $end ) {
+				$search = $open + 1;
+				continue;
+			}
+
+			$out   .= substr( $markup, $copy, $open - $copy ) . ' ';
+			$copy   = $end;
+			$search = $end;
+		}
+
+		return $out . substr( $markup, $copy );
+	}
+
+	/**
+	 * Offset just after the closing tag of a script/style/template element
+	 * whose name ends at $from, or the end of the markup when it is not closed.
+	 *
+	 * @param string $markup Markup.
+	 * @param string $tag    Lower-case element name.
+	 * @param int    $from   Offset after the element name in the opening tag.
+	 */
+	private static function element_end( string $markup, string $tag, int $from ): int {
+		$length = strlen( $markup );
+		for ( $close = stripos( $markup, '</' . $tag, $from ); false !== $close; $close = stripos( $markup, '</' . $tag, $after ) ) {
+			$after = $close + 2 + strlen( $tag );
+			$gt    = $after;
+			while ( $gt < $length && false !== strpos( " \t\n\r\f", $markup[ $gt ] ) ) {
+				++$gt;
+			}
+			if ( $gt < $length && '>' === $markup[ $gt ] ) {
+				return $gt + 1;
+			}
+		}
+
+		return $length;
 	}
 
 	/**

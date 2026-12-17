@@ -9,7 +9,7 @@
   "scripts": {
     "build": "wp-scripts build plugins/publishguard/assets/src/editor.js --output-path=plugins/publishguard/assets/build",
     "start": "wp-scripts start plugins/publishguard/assets/src/editor.js --output-path=plugins/publishguard/assets/build",
-    "lint:js": "wp-scripts lint-js plugins/publishguard/assets/src tests/js",
+    "lint:js": "wp-scripts lint-js plugins/publishguard/assets/src tests/js tests/e2e",
     "test:js": "wp-scripts test-unit-js --roots tests/js",
     "test:e2e": "node tests/e2e/editor.e2e.mjs"
   },

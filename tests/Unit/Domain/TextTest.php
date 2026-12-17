@@ -144,4 +144,33 @@ final class TextTest extends TestCase {
 		$this->assertSame( '[b]x[/b]', trim( (string) Text::plain( '<p>[b]x[/b]</p>' ) ) );
 		$this->assertSame( 'x', trim( (string) Text::plain( '<p>[b]x[/b]</p>', true ) ) );
 	}
+
+	/**
+	 * Large comments and script/style/template blocks are removed in linear
+	 * time; a regex backtrack failure used to make content rules unevaluable.
+	 */
+	public function test_large_hidden_blocks_are_removed_not_unevaluable(): void {
+		$big = str_repeat( 'x', 1000000 );
+		foreach ( array(
+			'<!--' . $big . '--><p>hi</p>',
+			'<p>hi</p><!--' . $big,
+			'<script>' . $big . '</script><p>hi</p>',
+			'<p>hi</p><style media="all">' . $big,
+			'<TEMPLATE>' . $big . '</template ><p>hi</p>',
+		) as $markup ) {
+			$this->assertTrue( Text::has_content( $markup ) );
+			$this->assertSame( 1, Text::count_words( $markup ) );
+		}
+		$this->assertFalse( Text::has_content( '<!--' . $big . '-->' ) );
+		$this->assertSame( 0, Text::count_words( '<script>' . $big . '</script>' ) );
+	}
+
+	public function test_hidden_elements_are_matched_exactly(): void {
+		$this->assertSame( 'one three', Text::plain( 'one<SCRIPT type="x">two</SCRIPT	>three' ) );
+		$this->assertSame( 3, Text::count_words( '<p>one</p><SCRIPT type="x">two</SCRIPT ><p>three</p><scripts>four</scripts>' ) );
+		$this->assertSame( 2, Text::count_words( '<p>a</p><script>x</scripted> still script</script><p>b</p>' ) );
+		$this->assertSame( 2, Text::count_words( 'a <!-- c -- > still comment --> b' ) );
+		$this->assertSame( 1, Text::count_words( 'a <script' ) );
+		$this->assertSame( 2, Text::count_words( 'a <stylesheet> b' ) );
+	}
 }

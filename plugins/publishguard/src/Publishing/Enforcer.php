@@ -78,13 +78,6 @@ final class Enforcer {
 	private array $pending = array();
 
 	/**
-	 * Set while PublishGuard itself saves a post, so its own save is not re-checked.
-	 *
-	 * @var bool
-	 */
-	private bool $busy = false;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param ContextFactory|null $factory Context factory.
@@ -172,7 +165,7 @@ final class Enforcer {
 
 		// Autosaves never publish. The autosave controller reuses this filter but
 		// does not check its result for errors, so returning one would corrupt the autosave.
-		if ( str_contains( $request->get_route(), '/autosaves' ) ) {
+		if ( 1 === preg_match( '#/autosaves(?:/\d+)?$#', $request->get_route() ) ) {
 			return $prepared;
 		}
 
@@ -271,7 +264,7 @@ final class Enforcer {
 	 */
 	public function filter_insert_data( $data, $postarr, $unsanitized_postarr = array(), $update = false ) {
 		unset( $unsanitized_postarr );
-		if ( $this->busy || ! is_array( $data ) || ! is_array( $postarr ) ) {
+		if ( ! is_array( $data ) || ! is_array( $postarr ) ) {
 			return $data;
 		}
 
@@ -387,21 +380,41 @@ final class Enforcer {
 			add_action( 'publish_future_post', $restore, PHP_INT_MAX );
 		}
 
-		$this->busy = true;
-		try {
-			$result = wp_update_post(
-				array(
-					'ID'          => $post->ID,
-					'post_status' => 'draft',
-				),
-				true
-			);
-		} finally {
-			$this->busy = false;
+		$kept = self::unschedule( $post ) ? 'draft' : 'future';
+		Notices::record( $post->ID, $decision, $context, $kept );
+	}
+
+	/**
+	 * Move a due scheduled post to draft by changing only its status, as core's
+	 * wp_publish_post() does. wp_update_post() would re-save the whole post
+	 * through the *_save_pre filters, and in WP-Cron (no user, so KSES active)
+	 * strip markup that its author was allowed to use.
+	 *
+	 * @param \WP_Post $post Scheduled post.
+	 * @return bool Whether the status was changed.
+	 */
+	private static function unschedule( \WP_Post $post ): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- status-only change like wp_publish_post(); the cache is cleaned below.
+		$updated = $wpdb->update(
+			$wpdb->posts,
+			array( 'post_status' => 'draft' ),
+			array(
+				'ID'          => $post->ID,
+				'post_status' => 'future',
+			)
+		);
+		if ( 1 !== $updated ) {
+			return false;
 		}
 
-		$kept = is_wp_error( $result ) ? 'future' : 'draft';
-		Notices::record( $post->ID, $decision, $context, $kept );
+		clean_post_cache( $post->ID );
+		$old               = $post->post_status;
+		$post->post_status = 'draft';
+		wp_transition_post_status( 'draft', $old, $post );
+
+		return true;
 	}
 
 	/**

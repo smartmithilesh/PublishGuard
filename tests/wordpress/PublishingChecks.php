@@ -119,6 +119,11 @@ final class PublishGuardPublishingChecks {
 		$settings   = fn (): array => $this->settings;
 
 		$wpdb->query( 'START TRANSACTION' );
+		if ( '1' !== (string) $wpdb->get_var( 'SELECT @@in_transaction' ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			$ok( false, 'publishing: a transaction is open before any write', 'scenarios not run' );
+			return;
+		}
 		add_filter( 'query', $guard, PHP_INT_MAX );
 		add_filter( 'pre_http_request', $block_http, PHP_INT_MAX, 3 );
 		add_filter( 'pre_wp_mail', $block_mail, PHP_INT_MAX );
@@ -140,6 +145,8 @@ final class PublishGuardPublishingChecks {
 			$this->core_scenarios();
 			$this->scheduled_scenarios();
 			$this->editor_scenarios();
+			$this->missing_term_scenarios();
+			$this->autosave_lookalike_scenario();
 			$this->autosave_scenarios();
 		} catch ( Throwable $throwable ) {
 			$ok( false, 'publishing: scenarios completed without exceptions', get_class( $throwable ) . ': ' . $throwable->getMessage() . ' @ ' . $throwable->getFile() . ':' . $throwable->getLine() );
@@ -465,6 +472,28 @@ final class PublishGuardPublishingChecks {
 
 		do_action( 'publish_future_post', $later );
 		$ok( 'future' === $this->status( $later ) && '' === get_post_meta( $later, Notices::META_KEY, true ), 'cron: an event that fires early is ignored, even for an invalid post (core reschedules)' );
+
+		// WP-Cron runs with no user, so KSES filters are active. Blocking must
+		// change only the status: markup an administrator was allowed to save stays.
+		$rich    = $this->insert( array( 'post_title' => 'Rich', 'post_status' => 'future', 'post_date_gmt' => $future, 'post_date' => get_date_from_gmt( $future ) ) );
+		$content = "<!-- wp:html -->\n<iframe src=\"https://example.invalid/embed\" data-x=\"1\"></iframe><script>var a = 1 < 2;</script><style>p{color:red}</style><form><input name=\"q\"></form>\n<!-- /wp:html -->";
+		$excerpt = 'Excerpt with <script>x()</script> and <iframe></iframe>';
+		$wpdb->update( $wpdb->posts, array( 'post_title' => '', 'post_content' => $content, 'post_excerpt' => $excerpt, 'post_date_gmt' => $past, 'post_date' => get_date_from_gmt( $past ) ), array( 'ID' => $rich ) );
+		clean_post_cache( $rich );
+		$admin = get_current_user_id();
+		$mark  = $this->mark();
+		wp_set_current_user( 0 );
+		kses_init();
+		$kses = false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+		do_action( 'publish_future_post', $rich );
+		wp_set_current_user( $admin );
+		kses_init();
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT post_status, post_title, post_content, post_excerpt FROM {$wpdb->posts} WHERE ID = %d", $rich ) );
+		$ok(
+			$kses && 'draft' === $row->post_status && $content === $row->post_content && $excerpt === $row->post_excerpt && '' === $row->post_title && array() === $this->published_since( $mark ),
+			'cron with no user (KSES active): blocked post moves to draft with content, excerpt and title byte-identical',
+			wp_json_encode( array( $kses, $row ) )
+		);
 	}
 
 	/* ===== Editor preview route and editor integration (sprint 7) ===== */
@@ -593,6 +622,23 @@ final class PublishGuardPublishingChecks {
 		wp_set_current_user( $admin );
 		$ok( '' === $box_other, 'classic meta box shows nothing to a user who cannot edit the post', $box_other );
 
+		// Preview must not reveal other users or private attachments to an author.
+		$own        = $this->insert( array( 'post_title' => 'Author draft', 'post_status' => 'draft', 'post_author' => $other_user ) );
+		$private    = $this->insert( array( 'post_title' => 'Private parent', 'post_status' => 'private' ) );
+		$attachment = wp_insert_post( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_parent' => $private, 'post_title' => 'Private image', 'post_mime_type' => 'image/jpeg' ) );
+		wp_set_current_user( $other_user );
+		$as_admin = $this->rest( 'POST', $path, array( 'post_id' => $own, 'author' => $admin ) )->get_status();
+		$as_self  = $this->rest( 'POST', $path, array( 'post_id' => $own, 'author' => $other_user ) )->get_status();
+		$hidden_m = $this->rest( 'POST', $path, array( 'post_id' => $own, 'featured_media' => (int) $attachment ) )->get_status();
+		$gone_m   = $this->rest( 'POST', $path, array( 'post_id' => $own, 'featured_media' => 999999999 ) )->get_status();
+		wp_set_current_user( $admin );
+		$admin_m = $this->rest( 'POST', $path, array( 'post_id' => $own, 'featured_media' => (int) $attachment ) )->get_status();
+		$ok(
+			403 === $as_admin && 200 === $as_self && 403 === $hidden_m && 200 === $gone_m && 200 === $admin_m,
+			'preview: an author cannot check as another user or read facts of a private attachment (403); a missing image ID is checked normally; the administrator can',
+			wp_json_encode( array( $as_admin, $as_self, $hidden_m, $gone_m, $admin_m ) )
+		);
+
 		// A post type outside the REST API cannot be previewed through it.
 		register_post_type(
 			'pg_no_rest',
@@ -607,6 +653,98 @@ final class PublishGuardPublishingChecks {
 		unregister_post_type( 'pg_no_rest' );
 		$ok( 403 === $hidden_resp->get_status() && 'rest_forbidden' === $hidden_resp->get_data()['code'], 'preview: a post type not shown in REST is refused (403)', (string) $hidden_resp->get_status() );
 		set_current_screen( 'front' );
+	}
+
+	/* ===== A REST base that merely starts with "autosaves" is a normal route ===== */
+
+	private function autosave_lookalike_scenario(): void {
+		global $wp_filter;
+		$ok = $this->ok;
+		register_post_type(
+			'pg_autosaves_log',
+			array(
+				'public'       => false,
+				'show_ui'      => true,
+				'show_in_rest' => true,
+				'rest_base'    => 'autosaves-log',
+				'supports'     => array( 'title', 'editor' ),
+			)
+		);
+		( new WP_REST_Posts_Controller( 'pg_autosaves_log' ) )->register_routes();
+		foreach ( $wp_filter['rest_api_init']->callbacks ?? array() as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof \PublishGuard\Publishing\Enforcer && 'register_rest_filters' === $callback['function'][1] ) {
+					$callback['function'][0]->register_rest_filters();
+				}
+			}
+		}
+		$this->use_rules( array( 'title_required' => 'block' ), array( 'enabled_post_types' => array( 'post', 'pg_autosaves_log' ) ) );
+		$response = $this->rest( 'POST', '/wp/v2/autosaves-log', array( 'title' => '', 'content' => 'Body', 'status' => 'publish' ) );
+		unregister_post_type( 'pg_autosaves_log' );
+		$ok( 422 === $response->get_status(), 'REST: a post type whose REST base starts with "autosaves" is still refused with 422 (not mistaken for an autosave)', (string) $response->get_status() );
+	}
+
+	/* ===== Terms core will drop (sprint 9 review finding) ===== */
+
+	private function missing_term_scenarios(): void {
+		global $wpdb;
+		$ok = $this->ok;
+		$this->use_rules( array( 'title_required' => 'block', 'categories_required' => 'block', 'tags_required' => 'block' ) );
+
+		$missing = 1 + (int) $wpdb->get_var( "SELECT MAX(term_id) FROM {$wpdb->terms}" );
+		$tag     = wp_insert_term( 'PG smoke real tag', 'post_tag' );
+		$tag_id  = is_array( $tag ) ? (int) $tag['term_id'] : 0;
+
+		$mark     = $this->mark();
+		$response = $this->rest( 'POST', '/wp/v2/posts', array( 'title' => 'Ghost terms', 'content' => 'Body', 'status' => 'publish', 'categories' => array( $missing ), 'tags' => array( $missing + 1 ) ) );
+		$ok(
+			422 === $response->get_status() && array( 'categories_required', 'tags_required' ) === array_column( $response->get_data()['data']['publishguard']['blockers'] ?? array(), 'rule' ) && array() === $this->published_since( $mark ),
+			'REST: category and tag IDs that do not exist do not count (core would drop them); publish refused',
+			wp_json_encode( $response->get_data() )
+		);
+
+		// A category in the tags field (wrong taxonomy) does not count either.
+		$response = $this->rest( 'POST', '/wp/v2/posts', array( 'title' => 'Wrong taxonomy', 'content' => 'Body', 'status' => 'publish', 'categories' => array( $this->real_category ), 'tags' => array( $this->real_category ) ) );
+		$ok( 422 === $response->get_status(), 'REST: a category ID sent as a tag does not count as a tag', (string) $response->get_status() );
+
+		$response = $this->rest( 'POST', '/wp/v2/posts', array( 'title' => 'Real terms', 'content' => 'Body', 'status' => 'publish', 'categories' => array( $this->real_category ), 'tags' => array( $tag_id ) ) );
+		$ok( 201 === $response->get_status(), 'REST: existing category and tag IDs still count', (string) $response->get_status() );
+
+		$core = $this->insert( array( 'post_title' => 'Ghost category', 'post_status' => 'publish', 'post_category' => array( $missing ), 'tags_input' => array( 'PG smoke real tag' ) ) );
+		$ok(
+			'draft' === $this->status( $core ) && array() === wp_get_post_categories( $core ),
+			'core: post_category with only a missing ID is blocked (core stores no category)',
+			$this->status( $core ) . ' ' . wp_json_encode( wp_get_post_categories( $core ) )
+		);
+
+		$names = $this->insert( array( 'post_title' => 'Category names', 'post_status' => 'publish', 'tax_input' => array( 'category' => array( 'Not an ID' ), 'post_tag' => 'PG smoke real tag' ) ) );
+		$ok( 'draft' === $this->status( $names ), 'core: category names in tax_input do not count (core turns them into 0 and drops them)', $this->status( $names ) );
+
+		$numeric_tag = $this->insert( array( 'post_title' => 'Numeric tag name', 'post_status' => 'publish', 'post_category' => array( $this->real_category ), 'tags_input' => array( (string) $missing ) ) );
+		$ok(
+			'publish' === $this->status( $numeric_tag ) && array( (string) $missing ) === wp_get_post_tags( $numeric_tag, array( 'fields' => 'names' ) ),
+			'core: a numeric string in tags_input is a tag name, as core treats it (created, counts)',
+			$this->status( $numeric_tag )
+		);
+
+		// Even when the default category counts, a non-empty list of missing IDs
+		// replaces it: wp_set_post_categories() stores no category at all.
+		$this->use_rules(
+			array(
+				'categories_required' => array(
+					'action'     => 'block',
+					'parameters' => array( 'count_default_category' => true ),
+				),
+			)
+		);
+		$counted = $this->insert( array( 'post_title' => 'Ghost with default counted', 'post_status' => 'publish', 'post_category' => array( $missing ) ) );
+		$ok( 'draft' === $this->status( $counted ) && array() === wp_get_post_categories( $counted ), 'core: missing category IDs do not fall back to the default category, even when it counts', $this->status( $counted ) );
+		$this->use_rules( array( 'title_required' => 'block', 'categories_required' => 'block', 'tags_required' => 'block' ) );
+
+		$draft   = $this->insert( array( 'post_title' => 'Preview ghost', 'post_status' => 'draft' ) );
+		$preview = $this->rest( 'POST', '/publishguard/v1/preview', array( 'post_id' => $draft, 'terms' => array( 'categories' => array( $missing ), 'tags' => array( $tag_id ) ) ) );
+		$items   = array_column( $preview->get_data()['items'] ?? array(), 'status', 'rule' );
+		$ok( 'block' === ( $items['categories_required'] ?? '' ) && 'pass' === ( $items['tags_required'] ?? '' ), 'preview: a missing category ID does not count', wp_json_encode( $items ) );
 	}
 
 	/* ===== Autosave (last: core defines DOING_AUTOSAVE for the rest of the process) ===== */

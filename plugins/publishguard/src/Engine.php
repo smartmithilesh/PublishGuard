@@ -152,7 +152,17 @@ final class Engine {
 		 *
 		 * @param ValidationContext $context Context.
 		 */
-		$filtered = apply_filters( 'publishguard_validation_context', $context );
+		try {
+			$filtered = apply_filters( 'publishguard_validation_context', $context );
+		} catch ( \Throwable $e ) {
+			// A faulty integration must not break saving: ignore its change.
+			_doing_it_wrong(
+				'publishguard_validation_context',
+				esc_html__( 'A filter callback threw an exception; its change was ignored.', 'publishguard' ),
+				'0.7.0'
+			);
+			return $context;
+		}
 
 		if ( $filtered === $context ) {
 			return $context;

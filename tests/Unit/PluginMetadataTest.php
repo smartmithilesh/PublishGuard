@@ -80,6 +80,17 @@ final class PluginMetadataTest extends TestCase {
 		}
 	}
 
+	/**
+	 * uninstall.php stops before loading PHP 8.2 classes on older PHP, with the same minimum as the main file.
+	 */
+	public function test_uninstall_has_php_guard_matching_min_php(): void {
+		$uninstall = (string) file_get_contents( self::PLUGIN_DIR . '/uninstall.php' );
+		$guard     = "if ( version_compare( PHP_VERSION, '" . $this->constant( 'MIN_PHP' ) . "', '<' ) ) {\n\treturn;\n}";
+
+		$this->assertStringContainsString( $guard, $uninstall );
+		$this->assertLessThan( strpos( $uninstall, 'require_once' ), strpos( $uninstall, $guard ), 'The guard must run before any class is loaded.' );
+	}
+
 	private function header( string $contents, string $name ): string {
 		$found = preg_match( '/^[ \t\/*#@]*' . preg_quote( $name, '/' ) . ':[ \t]*(.+)$/mi', $contents, $match );
 		$this->assertSame( 1, $found, "Header {$name} not found." );

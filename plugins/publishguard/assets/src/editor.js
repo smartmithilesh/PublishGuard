@@ -12,6 +12,7 @@ import {
 	register,
 	useSelect,
 	useDispatch,
+	useRegistry,
 } from '@wordpress/data';
 import {
 	PluginDocumentSettingPanel,
@@ -46,8 +47,10 @@ const store = createReduxStore( STORE, {
 register( store );
 
 /**
- * Collect the editor state as primitives (terms serialized) so useSelect
- * only re-renders on real changes.
+ * Cheap editor state for change detection: primitives (terms serialized)
+ * plus the entity's edits object, whose reference changes on every edit.
+ * The post content is not serialized here; that happens only when a check
+ * actually runs (see payloadFrom).
  *
  * @param {Function} select Registry select.
  * @return {Object} State.
@@ -67,17 +70,38 @@ function collect( select ) {
 		}
 	} );
 
+	const postId = editor.getCurrentPostId();
 	return {
-		postId: editor.getCurrentPostId(),
+		postId,
 		savedStatus: editor.getCurrentPostAttribute( 'status' ),
 		status: editor.getEditedPostAttribute( 'status' ),
 		title: editor.getEditedPostAttribute( 'title' ),
-		content: editor.getEditedPostContent(),
 		excerpt: editor.getEditedPostAttribute( 'excerpt' ),
 		author: editor.getEditedPostAttribute( 'author' ),
 		featuredMedia: editor.getEditedPostAttribute( 'featured_media' ),
 		terms: JSON.stringify( terms ),
+		edits: core.getEntityRecordEdits(
+			'postType',
+			editor.getCurrentPostType(),
+			postId
+		),
 	};
+}
+
+/**
+ * Request body for the current editor state, content included. Called only
+ * when a check runs, so the post is serialized once per check, not per keystroke.
+ *
+ * @param {Object} registry Data registry.
+ * @return {Object|null} Payload, or null when nothing can be checked.
+ */
+function payloadFrom( registry ) {
+	const data = collect( registry.select );
+	return buildPayload( {
+		...data,
+		terms: JSON.parse( data.terms ),
+		content: registry.select( editorStore ).getEditedPostContent(),
+	} );
 }
 
 let counter = 0;
@@ -127,29 +151,30 @@ function check( payload, actions ) {
  */
 function Runner() {
 	const state = useSelect( collect, [] );
+	const registry = useRegistry();
 	const actions = useDispatch( STORE );
 	const announced = useRef( '' );
 	const result = useSelect( ( select ) => select( STORE ).getState(), [] );
 
 	const published = state.savedStatus === 'publish';
-	const payload = published
-		? null
-		: buildPayload( { ...state, terms: JSON.parse( state.terms ) } );
-	const key = payload ? JSON.stringify( payload ) : '';
+	const { edits, ...fields } = state;
+	const key = JSON.stringify( fields );
 
 	useEffect( () => {
 		if ( published ) {
 			actions.published();
 			return undefined;
 		}
-		if ( ! payload ) {
-			return undefined;
-		}
-		const timer = setTimeout( () => check( payload, actions ), DELAY_MS );
+		const timer = setTimeout( () => {
+			const payload = payloadFrom( registry );
+			if ( payload ) {
+				check( payload, actions );
+			}
+		}, DELAY_MS );
 		return () => clearTimeout( timer );
-		// The key covers every field of the payload.
+		// key and edits cover every change that can affect the payload.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ key, published ] );
+	}, [ key, edits, published ] );
 
 	useEffect( () => {
 		const text = result.status === 'ready' ? summary( result.result ) : '';
@@ -171,16 +196,18 @@ function Runner() {
  */
 function Checklist( { intro } ) {
 	const state = useSelect( ( select ) => select( STORE ).getState(), [] );
-	const payload = useSelect( ( select ) => {
-		const data = collect( select );
-		return buildPayload( { ...data, terms: JSON.parse( data.terms ) } );
-	}, [] );
+	const postId = useSelect(
+		( select ) => select( editorStore ).getCurrentPostId(),
+		[]
+	);
+	const registry = useRegistry();
 	const actions = useDispatch( STORE );
 	const refresh = useCallback( () => {
+		const payload = payloadFrom( registry );
 		if ( payload ) {
 			check( payload, actions );
 		}
-	}, [ payload, actions ] );
+	}, [ registry, actions ] );
 
 	if ( state.status === 'published' ) {
 		return (
@@ -233,7 +260,7 @@ function Checklist( { intro } ) {
 				variant="secondary"
 				onClick={ refresh }
 				isBusy={ state.status === 'loading' }
-				disabled={ ! payload }
+				disabled={ ! ( Number.isInteger( postId ) && postId > 0 ) }
 			>
 				{ __( 'Check again', 'publishguard' ) }
 			</Button>

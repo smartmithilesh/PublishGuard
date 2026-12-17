@@ -307,6 +307,9 @@ final class ContextFactory {
 
 		if ( 'category' === $taxonomy ) {
 			if ( ! empty( $postarr['post_category'] ) && is_array( $postarr['post_category'] ) ) {
+				// A non-empty list replaces the default even if none of its IDs exist
+				// (wp_set_post_categories() then stores no category at all).
+				$implicit = false;
 				return Field::proposed( self::term_list( $postarr['post_category'], $taxonomy ) );
 			}
 			if ( $post_id > 0 && ! isset( $postarr['post_category'] ) ) {
@@ -337,18 +340,24 @@ final class ContextFactory {
 	}
 
 	/**
-	 * Normalize submitted terms: numeric values become IDs (0 dropped), names of
-	 * existing terms become their IDs, other names are kept as new terms.
+	 * Normalize submitted terms the way core will store them, so a rule never
+	 * counts a term that core is about to drop:
+	 * - hierarchical taxonomies (categories): every value goes through intval(),
+	 *   as in wp_set_post_terms(); 0 and names are dropped;
+	 * - other taxonomies (tags): integers are IDs; strings are names, which
+	 *   become the ID of an existing term or stay a name core will create.
+	 * IDs that do not exist in the taxonomy are dropped, as wp_set_object_terms() does.
 	 *
 	 * @param array<int|string, mixed> $terms    Submitted terms.
 	 * @param string                   $taxonomy Taxonomy.
 	 * @return array<int, int|string>
 	 */
 	private static function term_list( array $terms, string $taxonomy ): array {
-		$list = array();
+		$hierarchical = is_taxonomy_hierarchical( $taxonomy );
+		$list         = array();
 		foreach ( $terms as $term ) {
-			if ( is_int( $term ) || ( is_string( $term ) && ctype_digit( $term ) ) ) {
-				$id = (int) $term;
+			if ( $hierarchical || is_int( $term ) ) {
+				$id = is_scalar( $term ) ? (int) $term : 0;
 				if ( $id > 0 ) {
 					$list[] = $id;
 				}
@@ -365,7 +374,29 @@ final class ContextFactory {
 			$list[] = is_array( $exists ) ? (int) $exists['term_id'] : $name;
 		}
 
-		return array_values( array_unique( $list, SORT_REGULAR ) );
+		$list = array_values( array_unique( $list, SORT_REGULAR ) );
+		$ids  = array_values( array_filter( $list, 'is_int' ) );
+		if ( array() === $ids ) {
+			return $list;
+		}
+
+		$existing = array();
+		foreach ( array_chunk( $ids, 500 ) as $chunk ) {
+			$found = get_terms(
+				array(
+					'taxonomy'               => $taxonomy,
+					'include'                => $chunk,
+					'fields'                 => 'ids',
+					'hide_empty'             => false,
+					'update_term_meta_cache' => false,
+				)
+			);
+			foreach ( is_array( $found ) ? $found : array() as $id ) {
+				$existing[ (int) $id ] = true;
+			}
+		}
+
+		return array_values( array_filter( $list, static fn ( $term ): bool => ! is_int( $term ) || isset( $existing[ $term ] ) ) );
 	}
 
 	/**

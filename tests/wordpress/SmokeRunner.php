@@ -370,6 +370,12 @@ final class PublishGuardSmokeRunner {
 			$still = \PublishGuard\Engine::validate( $context->with_extra( 'smoke.other', \PublishGuard\Domain\Field::stored( 1 ) ) );
 			remove_filter( 'publishguard_validation_context', $break, 20 );
 			$this->ok( ! $still->allow && 1 === $wrong, 'engine: invalid context filter result is ignored and reported with _doing_it_wrong' );
+
+			$throw = static fn ( $c ) => $c->with_extra( 'smoke.closure', \PublishGuard\Domain\Field::stored( 'x' ) ) && throw new RuntimeException( 'integration bug' );
+			add_filter( 'publishguard_validation_context', $throw, 20 );
+			$survived = \PublishGuard\Engine::validate( $context->with_extra( 'smoke.third', \PublishGuard\Domain\Field::stored( 1 ) ) );
+			remove_filter( 'publishguard_validation_context', $throw, 20 );
+			$this->ok( ! $survived->allow && 2 === $wrong, 'engine: a context filter that throws is contained (decision made, _doing_it_wrong reported)' );
 		} catch ( Throwable $throwable ) {
 			$this->ok( false, 'engine checks completed without exceptions', get_class( $throwable ) . ': ' . $throwable->getMessage() );
 		} finally {

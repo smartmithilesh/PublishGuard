@@ -2,7 +2,7 @@
 Tags: editorial, publishing, featured image
 Requires at least: 6.7
 Requires PHP: 8.2
-Stable tag: 0.7.0
+Stable tag: 0.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,18 @@ without spaces, is undercounted. Text produced by shortcodes or dynamic blocks
 is not counted. Numbers count as words; punctuation and emoji do not.
 
 == Changelog ==
+= 0.8.0 =
+* Fix: a scheduled post that is blocked when due keeps its content exactly
+  (it was re-saved through content filters, which could strip markup).
+* Fix: category and tag IDs that do not exist no longer count towards the
+  category and tag rules.
+* Fix: very large HTML comments or script blocks no longer turn content
+  rules into warnings.
+* Fix: deleting the plugin on PHP older than 8.2 no longer fails.
+* The editor checklist no longer re-reads the whole post on every keystroke.
+* The checklist preview refuses other authors and private images the user
+  cannot read.
+
 = 0.7.0 =
 * Editor checklist: block editor sidebar and pre-publish panel checking the
   unsaved post, and a checklist box in the classic editor. Text, not colour,

@@ -26,6 +26,9 @@
     "smoke:content": "@php tests/wordpress/smoke.php --content",
     "smoke:publishing": "@php tests/wordpress/smoke.php --publishing",
     "smoke:admin": "@php tests/wordpress/smoke.php --admin",
+    "perf": "@php tests/wordpress/perf.php",
+    "compat:old-php": "scripts/old-php-check.sh",
+    "build:zip": "scripts/build-zip.sh",
     "check": [
       "@composer validate --strict",
       "@lint",
@@ -44,6 +47,9 @@
     "smoke:publishing": "Smoke checks plus real saves through REST, the classic editor, wp_insert_post/wp_update_post and the scheduled-publish cron hook on the local site, all inside one database transaction that is rolled back; DDL/COMMIT blocked, HTTP and mail blocked.",
     "smoke:admin": "Smoke checks plus the settings screen on the local site: every role and anonymous refused, CSRF and wrong-action nonces refused, invalid and hostile input rejected atomically, form round trip, reset confirmation, labels and escaping; inside one rolled-back transaction.",
     "smoke:lifecycle": "Smoke checks plus a deactivate/activate/uninstall cycle on the local WordPress install; restores the original state.",
+    "perf": "Latency of Api::check and of a real REST publish with enforcement on and off, on a 2,000-word post; inside one rolled-back transaction, HTTP blocked.",
+    "build:zip": "Free candidate ZIP in dist/ from the committed plugin files, single publishguard/ root, reproducible; prints SHA-256 and contents.",
+    "compat:old-php": "Main file and uninstall.php under installed PHP versions below 8.2 (php7.2 ... php8.1): parse, and uninstall without a fatal; rolled back.",
     "check": "validate + lint + standards + test."
   }
 }

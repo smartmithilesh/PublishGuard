@@ -100,6 +100,11 @@ final class PublishGuardAdminChecks {
 		$saved_get     = $_GET;
 
 		$wpdb->query( 'START TRANSACTION' );
+		if ( '1' !== (string) $wpdb->get_var( 'SELECT @@in_transaction' ) ) {
+			$wpdb->query( 'ROLLBACK' );
+			$ok( false, 'admin: a transaction is open before any write', 'scenarios not run' );
+			return;
+		}
 		add_filter( 'query', $guard, PHP_INT_MAX );
 		add_filter( 'wp_die_handler', $die, PHP_INT_MAX );
 		add_filter( 'wp_redirect', $redirect, PHP_INT_MAX );

@@ -161,14 +161,26 @@ final class PreviewController {
 				$prepared->{$field} = (string) $request->get_param( $param );
 			}
 		}
+		$type = get_post_type_object( $post->post_type );
 		if ( null !== $request->get_param( 'author' ) ) {
-			$prepared->post_author = (int) $request->get_param( 'author' );
+			$author = (int) $request->get_param( 'author' );
+			// As in core's posts controller: only users who may edit others' posts may set another author.
+			if ( get_current_user_id() !== $author && (int) $post->post_author !== $author && ! current_user_can( $type->cap->edit_others_posts ) ) {
+				return new \WP_Error( 'rest_cannot_edit_others', __( 'Sorry, you are not allowed to check this post as another user.', 'publishguard' ), array( 'status' => rest_authorization_required_code() ) );
+			}
+			$prepared->post_author = $author;
 		}
 
 		// Shape the inner request like the post type's own REST request.
 		$inner = new \WP_REST_Request( 'POST' );
 		if ( null !== $request->get_param( 'featured_media' ) ) {
-			$inner->set_param( 'featured_media', (int) $request->get_param( 'featured_media' ) );
+			$media = (int) $request->get_param( 'featured_media' );
+			// Image facts (type, size, alt text) only for attachments the user can read;
+			// a missing ID is checked normally and reported as missing.
+			if ( $media > 0 && get_post( $media ) instanceof \WP_Post && ! current_user_can( 'read_post', $media ) ) {
+				return new \WP_Error( 'rest_forbidden', __( 'Sorry, you are not allowed to use this image.', 'publishguard' ), array( 'status' => rest_authorization_required_code() ) );
+			}
+			$inner->set_param( 'featured_media', $media );
 		}
 
 		$bases = array();
