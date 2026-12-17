@@ -57,6 +57,7 @@
 - **Taxonomy applicability** is expressed by the `terms` map: adapters include every taxonomy registered for the post type; absent means not applicable. Avoided a separate list that could disagree with `terms`.
 - **Author validity** comes from the new context fact `users` (`ID => bool`): exists and, on multisite, is a member of the site; capabilities are not checked. Unknown user facts give `not_evaluated`, not failure.
 - **Context contract stays version 1**: `default_category_id` and `users` are optional trailing constructor parameters with defaults (additive).
+- **Regex cost on hostile content** was measured (PHP 8.4.21, CLI): 400–600 KB of unclosed tags, scripts, comments, shortcodes and block delimiters each analyse in under 80 ms, 1.4 MB of normal markup in ≈105 ms; no quadratic case found. A PCRE failure yields `not_evaluated`, never a fatal.
 - **`Context\SiteFacts`** supplies supports, taxonomies, default category and user validity for the sprint 5 adapters; each is one cached core call, no post queries.
 - **Version 0.4.0**; still not called from save paths, so publishing behaviour is unchanged.
 
