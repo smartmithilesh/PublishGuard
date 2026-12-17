@@ -1,0 +1,33 @@
+# Test plan and release gates
+Current kit contains no functional tests. Add PHPUnit pure domain tests and a separate real WordPress integration suite in sprint 1/5. Use disposable database/fixtures; never run against production. Pin WP test version and dependencies; record actual versions.
+
+| ID | Scenario | Expected |
+|---|---|---|
+| T01 | Fresh activation/deactivation/uninstall; no rules | No fatal, no unexpected status/data loss; preserve data by default |
+| T02 | Each R01–R10 pass/fail/boundary | Correct result, inclusive limits, unknown distinct |
+| T03 | Disabled / warning / block / global override | Only enabled blocker rejects public attempt |
+| T04 | Missing attachment, offloaded/metadata missing, MIME mismatch | Clear fail/unknown, no arbitrary file/network access |
+| T05 | Gutenberg new publish, complete and incomplete | Valid publish; invalid remains nonpublic, clear reason |
+| T06 | Gutenberg same request image, category, tags; explicit clears | Validate proposed data, not stale DB |
+| T07 | Classic new publish and existing draft publish | Correct status, no success notice on rejection, content preserved where supported |
+| T08 | REST create/update/partial payload, application password | Correct actual status and WP_Error; no public side effects on block |
+| T09 | Draft/autosave/revision, pending/private/trash | Never blocked by defaults, no duplicate logs |
+| T10 | Published edit / unpublish / republish | Existing edit safe; new public transition checked |
+| T11 | Future creation and due cron (changed data) | Both checked; no public exposure, no duplicate job; unsupported explicitly marked |
+| T12 | Quick/Bulk Edit, WP-CLI, XML-RPC, programmatic, custom controller | Test each or list as unsupported; no blanket coverage claim |
+| T13 | Custom post types with/without thumbnail/taxonomy/author support | Applicability correct; defaults only posts |
+| T14 | Administrator/editor/author/subscriber/anonymous | Only authorized settings/preview/override; CSRF failure |
+| T15 | Invalid options, XSS, SQL, payload/path abuse | Rejected/escaped, no leakage or mutation |
+| T16 | SEO plugin missing, active, upgraded, conflicting | Adapter fails safely; no mutation; distinguish computed vs explicit |
+| T17 | Pro off, mismatched Free, expires, network down | Free works; installed policy stable; no save-path network |
+| T18 | Migrations, multisite, retention/uninstall | Prefix/site isolation; rerun safe; preserve unless opt-in |
+| T19 | Reporting CSV malicious strings, cron schedules | Safe export, access control, bounded pruning, deduplicated runs |
+| T20 | Payment spoof/replay/mismatch/refund, concurrent activations | No unauthorized fulfillment; accurate cap; idempotent events |
+| T21 | License update entitlement, bad URL/hash, expired token | Private download denied appropriately; no unsafe package |
+| T22 | 20 rules, realistic posts, offloaded media | Measure latency/queries/heap; no network or frontend scripts |
+| T23 | Keyboard/screen reader/RTL/translation, mobile editor | Accessible notices and controls |
+| T24 | Backup restore, upgrade/rollback, clean release ZIP | Verified recovery; no dev secrets/tools in package |
+
+Matrix: PHP 8.2/8.3/8.4 with compatible WordPress minimum and latest stable at test time, Gutenberg bundled/current and Classic Editor, default theme plus diverse third-party theme, single and basic multisite, MySQL 8.4 local. Record plugins/versions; avoid claiming combinations not tested. REST tests assert no transition/publish-hook side effects on rejection; scheduled tests run due event and inspect state. Use disposable cron with controlled time. Browser manual checklist: settings save, select modes, invalid/valid publish, intentional warning, media update, post remains nonpublic, no false success, no draft loss.
+CI initial checks: composer validate/install, php lint, WPCS, Compose config. Sprint 1 add actual pure tests; sprint 5 add WordPress integration harness; sprint 7 JS lint/build/editor tests; sprint 9 Plugin Check and regression matrix, run local/manual checks not feasible in CI. Fail CI on failures; no skip masquerading as pass. Document lockfiles and action versions.
+Release gate: tests T01–T15 for advertised supported paths, T17–T24 as relevant to planned features; no critical/high risks; verified ZIP install/upgrade/uninstall in clean WP; evidence logs and known limitations in release notes. No production-ready label until gates pass.

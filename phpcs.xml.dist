@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<ruleset name="PublishGuard">
+  <description>WordPress code standards for plugin sources.</description>
+  <file>plugins/publishguard</file>
+  <file>plugins/publishguard-pro</file>
+  <exclude-pattern>*/vendor/*</exclude-pattern>
+  <exclude-pattern>*/node_modules/*</exclude-pattern>
+  <arg name="extensions" value="php"/>
+  <rule ref="WordPress"/>
+  <config name="testVersion" value="8.2-"/>
+</ruleset>
