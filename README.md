@@ -1,6 +1,6 @@
 # PublishGuard — development repository
 
-A development repository and implementation brief, not a finished or installable commercial product. Sprint 1 (foundation: bootstrap, settings, lifecycle) and sprint 2 (validation engine, docs/EXTENDING.md) are implemented. Rules, enforcement on publishing paths, editor integration, Pro, commerce and WordPress integration tests are delivered in later sprints.
+A development repository and implementation brief, not a finished or installable commercial product. Sprint 1 (foundation: bootstrap, settings, lifecycle), sprint 2 (validation engine, docs/EXTENDING.md) and sprint 3 (image rules R01–R05) are implemented. Content rules, enforcement on publishing paths, editor integration, Pro, commerce and WordPress integration tests are delivered in later sprints.
 
 ## Local environment: existing XAMPP WordPress (Linux Mint)
 
@@ -33,6 +33,7 @@ scripts/xampp-php composer check
 scripts/sync-plugin.sh                     # --dry-run to preview
 scripts/xampp-php composer smoke
 scripts/xampp-php composer smoke:lifecycle # optional: deactivate/activate/uninstall cycle, restores state
+scripts/xampp-php composer smoke:media     # optional: image rule scenarios, no DB writes, HTTP blocked
 ```
 
 | Command | What it does | Writes to WordPress? |
@@ -42,6 +43,7 @@ scripts/xampp-php composer smoke:lifecycle # optional: deactivate/activate/unins
 | `scripts/xampp-php composer test` | PHPUnit unit suite: pure PHP, no WordPress, no database | no |
 | `scripts/sync-plugin.sh` | rsync `plugins/publishguard/` into `wp-content/plugins/publishguard/` | plugin files only |
 | `scripts/xampp-php composer smoke` | Loads the real WordPress and checks the installed plugin | no |
+| `scripts/xampp-php composer smoke:media` | Engine checks plus image-rule scenarios through real core attachment APIs; works with PublishGuard inactive (classes only) | Nothing: attachments live in the in-process object cache, files in a temporary directory that is removed; asserts zero DB writes and zero HTTP |
 | `scripts/xampp-php composer smoke:lifecycle` | Also deactivates, activates and uninstalls PublishGuard, then restores its original state | PublishGuard's own options and active state, restored afterwards |
 
 ### Rules for using the existing install

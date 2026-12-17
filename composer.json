@@ -22,6 +22,7 @@
     "test": "@php vendor/bin/phpunit",
     "smoke": "@php tests/wordpress/smoke.php",
     "smoke:lifecycle": "@php tests/wordpress/smoke.php --lifecycle",
+    "smoke:media": "@php tests/wordpress/smoke.php --media",
     "check": [
       "@composer validate --strict",
       "@lint",
@@ -35,6 +36,7 @@
     "standards:fix": "Auto-fix fixable coding standards violations.",
     "test": "PHPUnit unit suite (pure PHP, no WordPress or database).",
     "smoke": "Read-only checks against the local WordPress install (PUBLISHGUARD_WP_PATH).",
+    "smoke:media": "Smoke checks plus image-rule scenarios on the local WordPress install: attachments live only in the in-process object cache, files in a temporary directory, HTTP blocked, no database writes.",
     "smoke:lifecycle": "Smoke checks plus a deactivate/activate/uninstall cycle on the local WordPress install; restores the original state.",
     "check": "validate + lint + standards + test."
   }

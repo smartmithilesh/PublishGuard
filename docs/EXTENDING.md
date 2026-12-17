@@ -1,6 +1,6 @@
 # Extending PublishGuard: rules, contexts and decisions
 
-Status: engine contract version 1 (plugin 0.2.0, sprint 2). The engine is not yet called from publishing paths; enforcement arrives in sprint 5. Until then these hooks run only when something calls `PublishGuard\Engine::validate()`.
+Status: engine contract version 1 (plugin 0.3.0, sprint 3). The engine is not yet called from publishing paths; enforcement arrives in sprint 5. Until then these hooks run only when something calls `PublishGuard\Engine::validate()`.
 
 ## Concepts
 | Type | What it is |
@@ -59,6 +59,31 @@ add_action( 'publishguard_decision_recorded', function ( array $summary ) {
 } );
 ```
 Fires once per new decision (a cached repeat in the same request does not fire again). The summary is redacted: no titles, content, messages or details.
+
+## Core rules (Free)
+Registered before `publishguard_register_rules` fires, so extensions cannot take these IDs. All are disabled until added to `rules` in settings. Every rule checks the post's featured image and is `not_applicable` when the post type has no `thumbnail` support.
+
+| ID | Parameters (default, bounds) | Codes |
+|---|---|---|
+| `featured_image` | none | `.present`, `.missing` (ID 0, including an explicit clear), `.deleted` (ID no longer an attachment), `.not_image`, `.type_unknown`, `.featured_image_unknown`, `.facts_unavailable`, `.no_thumbnail_support` |
+| `image_dimensions` | `min_width` (1200, 1–20000), `min_height` (630, 1–20000) | `.ok`, `.too_small`, `.unknown` |
+| `image_file_size` | `max_kib` (1024, 1–1048576); KiB = 1024 bytes | `.ok`, `.too_large`, `.unknown` |
+| `image_format` | `allow_jpeg`, `allow_png`, `allow_webp`, `allow_avif` (true), `allow_gif` (false) | `.ok`, `.not_allowed`, `.content_mismatch`, `.file_unverified`, `.type_unknown` |
+| `image_alt` | none | `.ok`, `.missing`, `.unknown` |
+
+Thresholds are inclusive. Only `featured_image` reports a missing or deleted image; the four property rules return `not_applicable` (`.no_featured_image`, `.featured_image_deleted`) so one problem gives one message. They share `.no_thumbnail_support`, `.featured_image_unknown` and `.facts_unavailable` with `featured_image`, prefixed with their own ID.
+
+### Attachment facts
+Adapters fill `ValidationContext::$attachments` with `PublishGuard\Media\AttachmentFactsResolver` over `WordPressAttachmentStore`. Availability:
+
+| Availability | Meaning | Size | Format check |
+|---|---|---|---|
+| `local` | original file is a readable regular file inside the uploads directory | from the file | declared type must equal the type detected from content (`file_mime`) |
+| `offloaded` | the recorded file is not on this server (absent, a stream wrapper such as `s3://`, or resolves outside uploads) | unknown → `not_evaluated` | declared type trusted |
+| `unknown` | no file record, or the file exists but cannot be read | unknown | `not_evaluated` |
+| `missing` | the ID is not an attachment (deleted, or another post type) | — | — |
+
+The resolver never accepts a path or URL as input, never opens a URL, and never writes or rewrites a file. When WordPress scaled a large upload, the original (from `original_image`) is checked, and metadata dimensions are ignored if that original is not local. `AttachmentFacts::$file_mime` (added in 0.3.0, optional) is the content-detected type; `mime` is the type recorded at upload, normalized, or `application/octet-stream` if invalid.
 
 ## Writing a rule
 ```php

@@ -81,6 +81,8 @@ final class ValueObjectsTest extends TestCase {
 		$this->assertFalse( $context->terms_for( 'post_tag' )->is_known(), 'An unresolved taxonomy is unknown, not empty.' );
 		$this->assertSame( $facts, $context->attachment( 12 ) );
 		$this->assertNull( $context->attachment( 13 ) );
+		$this->assertNull( $facts->file_mime, 'Detected content type defaults to unknown.' );
+		$this->assertSame( 'image/png', ( new AttachmentFacts( 12, Availability::LOCAL, mime: 'image/png', file_mime: 'image/png' ) )->file_mime );
 	}
 
 	/**
@@ -133,6 +135,8 @@ final class ValueObjectsTest extends TestCase {
 			'negative width'        => array( static fn () => new AttachmentFacts( 1, Availability::LOCAL, -1 ) ),
 			'mime from extension'   => array( static fn () => new AttachmentFacts( 1, Availability::LOCAL, mime: 'JPG' ) ),
 			'missing with facts'    => array( static fn () => new AttachmentFacts( 1, Availability::MISSING, 100 ) ),
+			'bad file mime'         => array( static fn () => new AttachmentFacts( 1, Availability::LOCAL, file_mime: 'png' ) ),
+			'missing with file mime' => array( static fn () => new AttachmentFacts( 1, Availability::MISSING, file_mime: 'image/png' ) ),
 		);
 	}
 

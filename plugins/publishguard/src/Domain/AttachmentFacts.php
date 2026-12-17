@@ -16,8 +16,10 @@ defined( 'ABSPATH' ) || exit;
  * as NOT_EVALUATED; see Availability for MISSING versus OFFLOADED/UNKNOWN.
  *
  * Dimensions are those of the original upload; bytes is the original file
- * size; mime comes from trusted attachment metadata or a local file check,
- * never from the file extension alone.
+ * size. mime is the declared type from trusted attachment metadata (set by
+ * WordPress at upload); file_mime is the type detected from the local file's
+ * content, null when the file is not local or could not be read. Neither ever
+ * comes from the file extension alone.
  */
 final readonly class AttachmentFacts {
 
@@ -29,8 +31,9 @@ final readonly class AttachmentFacts {
 	 * @param int|null     $width        Original width in pixels.
 	 * @param int|null     $height       Original height in pixels.
 	 * @param int|null     $bytes        Original file size in bytes.
-	 * @param string|null  $mime         MIME type, lowercase.
+	 * @param string|null  $mime         Declared MIME type, lowercase.
 	 * @param string|null  $alt          Alt text as stored (may be '').
+	 * @param string|null  $file_mime    MIME type detected from local file content.
 	 * @throws \InvalidArgumentException On invalid values.
 	 */
 	public function __construct(
@@ -41,6 +44,7 @@ final readonly class AttachmentFacts {
 		public ?int $bytes = null,
 		public ?string $mime = null,
 		public ?string $alt = null,
+		public ?string $file_mime = null,
 	) {
 		if ( $id <= 0 ) {
 			throw new \InvalidArgumentException( 'Attachment ID must be positive.' );
@@ -52,11 +56,13 @@ final readonly class AttachmentFacts {
 			}
 		}
 
-		if ( null !== $mime && 1 !== preg_match( '#^[a-z0-9.+-]+/[a-z0-9.+-]+$#', $mime ) ) {
-			throw new \InvalidArgumentException( 'Attachment MIME type must be a lowercase type/subtype.' );
+		foreach ( array( $mime, $file_mime ) as $type ) {
+			if ( null !== $type && 1 !== preg_match( '#^[a-z0-9.+-]+/[a-z0-9.+-]+$#', $type ) ) {
+				throw new \InvalidArgumentException( 'Attachment MIME type must be a lowercase type/subtype.' );
+			}
 		}
 
-		if ( Availability::MISSING === $availability && array( null, null, null, null, null ) !== array( $width, $height, $bytes, $mime, $alt ) ) {
+		if ( Availability::MISSING === $availability && array( null, null, null, null, null, null ) !== array( $width, $height, $bytes, $mime, $alt, $file_mime ) ) {
 			throw new \InvalidArgumentException( 'A missing attachment cannot carry facts.' );
 		}
 	}

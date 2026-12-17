@@ -25,5 +25,6 @@ if ( ! function_exists( '__' ) ) {
 	}
 }
 
+require __DIR__ . '/Unit/Support/FakeAttachmentStore.php';
 require __DIR__ . '/Unit/Support/FakeRule.php';
 require __DIR__ . '/Unit/Support/Fixtures.php';

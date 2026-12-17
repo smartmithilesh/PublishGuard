@@ -13,6 +13,7 @@ use PublishGuard\Domain\RuleRegistry;
 use PublishGuard\Domain\ValidationContext;
 use PublishGuard\Domain\ValidationDecision;
 use PublishGuard\Domain\Validator;
+use PublishGuard\Rules\CoreRules;
 use PublishGuard\Settings\SettingsRepository;
 
 defined( 'ABSPATH' ) || exit;
@@ -27,6 +28,8 @@ defined( 'ABSPATH' ) || exit;
  *   add facts with $context->with_extra(); any other change is ignored.
  * - action publishguard_decision_recorded( array $summary ): redacted summary of
  *   each new decision (codes and IDs only, no post content).
+ *
+ * Core rules (src/Rules) are registered before the action fires.
  *
  * Save paths do not call this yet: enforcement is sprint 5.
  */
@@ -61,6 +64,11 @@ final class Engine {
 	public static function registry(): RuleRegistry {
 		if ( null === self::$registry ) {
 			$registry = new RuleRegistry();
+
+			// Core rules first, so extensions cannot take their IDs.
+			foreach ( CoreRules::all() as $rule ) {
+				$registry->register( $rule );
+			}
 
 			/**
 			 * Register PublishGuard rules.

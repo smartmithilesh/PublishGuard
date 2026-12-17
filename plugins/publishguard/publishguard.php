@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       PublishGuard
  * Description:       Configurable publishing quality control. Development build: the validation engine exists but no rules ship and nothing is enforced yet.
- * Version:           0.2.0
+ * Version:           0.3.0
  * Requires at least: 6.7
  * Requires PHP:      8.2
  * License:           GPL-2.0-or-later
@@ -21,7 +21,7 @@ namespace PublishGuard;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '0.2.0';
+const VERSION     = '0.3.0';
 const MIN_PHP     = '8.2';
 const MIN_WP      = '6.7';
 const PLUGIN_FILE = __FILE__;
