@@ -1,0 +1,375 @@
+<?php
+/**
+ * Checks run by tests/wordpress/smoke.php after WordPress is loaded.
+ *
+ * Output is TAP-like: "ok N - ..." / "not ok N - ...", then "1..N".
+ *
+ * @package PublishGuard
+ */
+
+declare(strict_types=1);
+
+/**
+ * Smoke and lifecycle checks for PublishGuard on a real WordPress install.
+ */
+final class PublishGuardSmokeRunner {
+
+	private const PLUGIN          = 'publishguard/publishguard.php';
+	private const SETTINGS_OPTION = 'publishguard_settings';
+	private const VERSION_OPTION  = 'publishguard_version';
+
+	/**
+	 * PHP errors raised from PublishGuard files, collected by the error handler.
+	 *
+	 * @var list<string>
+	 */
+	public static array $php_errors = array();
+
+	private int $count    = 0;
+	private int $failures = 0;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string $kit_dir Plugin source directory in the development repository.
+	 */
+	public function __construct( private string $kit_dir ) {
+	}
+
+	/**
+	 * Run all checks.
+	 *
+	 * @param bool $lifecycle Whether to run the deactivate/activate/uninstall cycle.
+	 * @return int Process exit code.
+	 */
+	public function run( bool $lifecycle ): int {
+		global $wpdb;
+
+		$this->diag( sprintf( 'WordPress %s at %s', get_bloginfo( 'version' ), ABSPATH ) );
+		$this->diag( sprintf( 'PHP %s (%s), database server %s', PHP_VERSION, PHP_BINARY, $wpdb->db_server_info() ) );
+		$this->diag( sprintf( 'Site %s, multisite %s', home_url(), is_multisite() ? 'yes' : 'no' ) );
+
+		$this->check_installed_copy_matches_source();
+
+		$active = is_plugin_active( self::PLUGIN );
+		$this->ok( $active || $lifecycle, 'PublishGuard is active', $active ? '' : 'inactive: activate it, or run with --lifecycle' );
+
+		if ( $active ) {
+			$this->check_loaded();
+			$this->check_front_end_footprint();
+			$this->check_settings();
+			$this->check_settings_page();
+		}
+
+		if ( $lifecycle ) {
+			$this->check_lifecycle();
+		}
+
+		$this->ok( array() === self::$php_errors, 'no PHP errors, warnings or deprecations from PublishGuard files', implode( "\n", self::$php_errors ) );
+
+		printf( "1..%d\n", $this->count );
+		$this->diag( 0 === $this->failures ? 'All checks passed.' : "{$this->failures} check(s) failed." );
+
+		return 0 === $this->failures ? 0 : 1;
+	}
+
+	/**
+	 * The plugin WordPress runs must be the code in this repository.
+	 */
+	private function check_installed_copy_matches_source(): void {
+		$installed = WP_PLUGIN_DIR . '/publishguard';
+
+		$this->ok( is_dir( $installed ) && ! is_link( $installed ), 'installed plugin is a real directory, not a symlink', $installed );
+		$this->ok(
+			$this->tree_hashes( $this->kit_dir ) === $this->tree_hashes( $installed ),
+			'installed copy matches the repository source',
+			'run scripts/sync-plugin.sh'
+		);
+	}
+
+	/**
+	 * The bootstrap loaded and booted.
+	 */
+	private function check_loaded(): void {
+		$header = get_plugin_data( WP_PLUGIN_DIR . '/' . self::PLUGIN, false, false );
+
+		$this->ok( defined( 'PublishGuard\\VERSION' ) && \PublishGuard\VERSION === $header['Version'], 'bootstrap loaded; VERSION matches header ' . $header['Version'] );
+		$this->ok( class_exists( 'PublishGuard\\Plugin', false ), 'Plugin class booted on plugins_loaded' );
+	}
+
+	/**
+	 * Outside the admin, PublishGuard must register nothing beyond its bootstrap.
+	 */
+	private function check_front_end_footprint(): void {
+		global $wp_filter;
+
+		$expected = array( 'plugins_loaded', 'activate_' . self::PLUGIN, 'deactivate_' . self::PLUGIN );
+		$found    = array();
+
+		foreach ( $wp_filter as $hook => $hook_object ) {
+			foreach ( $hook_object->callbacks as $callbacks ) {
+				foreach ( $callbacks as $callback ) {
+					if ( str_starts_with( ltrim( $this->callable_name( $callback['function'] ), '\\' ), 'PublishGuard\\' ) ) {
+						$found[ $hook ] = true;
+					}
+				}
+			}
+		}
+
+		$unexpected = array_diff( array_keys( $found ), $expected );
+		$this->ok( array() === $unexpected, 'no front-end hooks (scripts, styles, output)', 'unexpected: ' . implode( ', ', $unexpected ) );
+	}
+
+	/**
+	 * Stored settings are valid and nothing is enforced by default.
+	 */
+	private function check_settings(): void {
+		$repository = new \PublishGuard\Settings\SettingsRepository();
+		$settings   = $repository->get();
+		$stored     = get_option( self::SETTINGS_OPTION, null );
+
+		$this->ok(
+			array() === \PublishGuard\Settings\SettingsSchema::sanitize( $settings, $settings )['errors'],
+			'effective settings are valid against the schema'
+		);
+
+		if ( null === $stored ) {
+			$this->diag( 'Settings option not stored yet; defaults apply until activation or the next admin request.' );
+		} else {
+			$this->ok( in_array( $this->autoload_of( self::SETTINGS_OPTION ), array( 'off', 'no' ), true ), 'settings option is not autoloaded' );
+		}
+
+		$enabled = array_filter( $settings['rules'], static fn ( array $rule ): bool => 'disabled' !== $rule['action'] );
+		$this->diag( sprintf( 'Enabled rules: %d; post types: %s; global mode: %s', count( $enabled ), implode( ',', $settings['enabled_post_types'] ), $settings['global_mode'] ) );
+	}
+
+	/**
+	 * The settings screen renders for administrators only.
+	 */
+	private function check_settings_page(): void {
+		add_filter(
+			'wp_die_handler',
+			static fn (): callable => static function ( $message ): void {
+				throw new RuntimeException( 'wp_die: ' . ( is_string( $message ) ? $message : 'non-string message' ) );
+			}
+		);
+
+		$page = new \PublishGuard\Admin\SettingsPage( new \PublishGuard\Settings\SettingsRepository() );
+
+		wp_set_current_user( 0 );
+		ob_start();
+		try {
+			$page->render();
+			$refused = false;
+		} catch ( RuntimeException $exception ) {
+			$refused = str_contains( $exception->getMessage(), 'not allowed' );
+		}
+		ob_end_clean();
+		$this->ok( $refused, 'settings screen refuses a logged-out user' );
+
+		$admins = get_users(
+			array(
+				'capability' => 'manage_options',
+				'number'     => 1,
+				'fields'     => 'ID',
+			)
+		);
+		if ( array() === $admins ) {
+			$this->diag( 'SKIP settings screen render: no user with manage_options.' );
+			return;
+		}
+
+		// In-memory only: wp_set_current_user() writes nothing to the database.
+		wp_set_current_user( (int) $admins[0] );
+		$GLOBALS['pagenow']     = 'options-general.php';
+		$GLOBALS['plugin_page'] = 'publishguard';
+		$page->add_page();
+
+		ob_start();
+		$page->render();
+		$html = (string) ob_get_clean();
+
+		$this->ok(
+			str_contains( $html, '<h1>PublishGuard</h1>' ) && str_contains( $html, '<th scope="row">Enforcement</th>' ),
+			'settings screen renders status for an administrator'
+		);
+		$this->ok( ! preg_match( '/<script|<style|<link/i', $html ), 'settings screen outputs no scripts, styles or external assets' );
+
+		$links = $page->add_action_link( array() );
+		$this->ok( 1 === count( $links ) && str_contains( $links[0], 'options-general.php?page=publishguard' ), 'Plugins screen gets a Settings link' );
+
+		wp_set_current_user( 0 );
+	}
+
+	/**
+	 * Deactivate, activate, reactivate and uninstall, then restore the original state.
+	 */
+	private function check_lifecycle(): void {
+		$missing         = new stdClass();
+		$was_active      = is_plugin_active( self::PLUGIN );
+		$active_plugins  = (array) get_option( 'active_plugins', array() );
+		$original        = array(
+			self::SETTINGS_OPTION => get_option( self::SETTINGS_OPTION, $missing ),
+			self::VERSION_OPTION  => get_option( self::VERSION_OPTION, $missing ),
+		);
+		$original_loaded = array(
+			self::SETTINGS_OPTION => $this->autoload_of( self::SETTINGS_OPTION ),
+			self::VERSION_OPTION  => $this->autoload_of( self::VERSION_OPTION ),
+		);
+
+		try {
+			if ( $was_active ) {
+				deactivate_plugins( self::PLUGIN );
+				$this->ok( ! is_plugin_active( self::PLUGIN ), 'deactivation succeeds' );
+				$this->ok( get_option( self::SETTINGS_OPTION, $missing ) == $original[ self::SETTINGS_OPTION ], 'deactivation preserves settings' ); // phpcs:ignore Universal.Operators.StrictComparisons -- stdClass sentinel compared by value.
+			}
+
+			$result = activate_plugin( self::PLUGIN );
+			$this->ok( null === $result, 'activation succeeds with no output or error', is_wp_error( $result ) ? $result->get_error_message() : '' );
+			$this->ok( is_plugin_active( self::PLUGIN ), 'plugin is active after activation' );
+
+			$stored = get_option( self::SETTINGS_OPTION, $missing );
+			$this->ok( is_array( $stored ), 'activation stores settings' );
+
+			if ( $original[ self::SETTINGS_OPTION ] === $missing ) {
+				$this->ok( \PublishGuard\Settings\SettingsSchema::defaults() === $stored, 'fresh activation stores defaults' );
+				$this->ok( is_array( $stored ) && array() === $stored['rules'] && false === $stored['uninstall_delete_data'], 'defaults: every rule disabled, data kept on uninstall' );
+			} else {
+				$this->ok( $original[ self::SETTINGS_OPTION ] === $stored, 'activation keeps existing settings' );
+			}
+
+			$this->ok( in_array( $this->autoload_of( self::SETTINGS_OPTION ), array( 'off', 'no' ), true ), 'settings option is not autoloaded' );
+			$this->ok( \PublishGuard\VERSION === get_option( self::VERSION_OPTION ), 'version option records ' . \PublishGuard\VERSION );
+
+			deactivate_plugins( self::PLUGIN );
+			activate_plugin( self::PLUGIN );
+			$this->ok( $stored === get_option( self::SETTINGS_OPTION, $missing ), 'reactivation is idempotent' );
+
+			define( 'WP_UNINSTALL_PLUGIN', self::PLUGIN );
+			include WP_PLUGIN_DIR . '/publishguard/uninstall.php';
+			$this->ok( $stored === get_option( self::SETTINGS_OPTION, $missing ), 'uninstall.php keeps data without opt-in' );
+
+			update_option( self::SETTINGS_OPTION, array_merge( $stored, array( 'uninstall_delete_data' => true ) ), false );
+			if ( is_multisite() ) {
+				\PublishGuard\Uninstaller::uninstall_site();
+			} else {
+				\PublishGuard\Uninstaller::run();
+			}
+			$this->ok(
+				get_option( self::SETTINGS_OPTION, $missing ) === $missing && get_option( self::VERSION_OPTION, $missing ) === $missing,
+				'uninstall deletes data after explicit opt-in'
+			);
+		} catch ( Throwable $throwable ) {
+			$this->ok( false, 'lifecycle completed without exceptions', $throwable->getMessage() );
+		} finally {
+			if ( $was_active && ! is_plugin_active( self::PLUGIN ) ) {
+				activate_plugin( self::PLUGIN, '', false, true );
+			} elseif ( ! $was_active && is_plugin_active( self::PLUGIN ) ) {
+				deactivate_plugins( self::PLUGIN, true );
+			}
+
+			foreach ( $original as $option => $value ) {
+				delete_option( $option );
+				if ( $value !== $missing ) {
+					$autoload = match ( $original_loaded[ $option ] ) {
+						'on', 'yes' => true,
+						'off', 'no' => false,
+						default     => null,
+					};
+					add_option( $option, $value, '', $autoload );
+				}
+			}
+
+			$now = (array) get_option( 'active_plugins', array() );
+			sort( $now );
+			sort( $active_plugins );
+			$this->ok( $now === $active_plugins, 'restored: original active plugins' );
+			$this->ok(
+				get_option( self::SETTINGS_OPTION, $missing ) == $original[ self::SETTINGS_OPTION ] // phpcs:ignore Universal.Operators.StrictComparisons -- stdClass sentinel compared by value.
+					&& get_option( self::VERSION_OPTION, $missing ) == $original[ self::VERSION_OPTION ], // phpcs:ignore Universal.Operators.StrictComparisons -- see above.
+				'restored: original PublishGuard options'
+			);
+		}
+	}
+
+	/**
+	 * Autoload value of an option straight from the database, or null if absent.
+	 *
+	 * @param string $option Option name.
+	 * @return string|null
+	 */
+	private function autoload_of( string $option ): ?string {
+		global $wpdb;
+
+		$value = $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $option ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- test-only read of the autoload flag.
+
+		return null === $value ? null : (string) $value;
+	}
+
+	/**
+	 * SHA-1 of every file under a directory, keyed by relative path.
+	 *
+	 * @param string $dir Directory.
+	 * @return array<string, string>
+	 */
+	private function tree_hashes( string $dir ): array {
+		$hashes = array();
+		if ( ! is_dir( $dir ) ) {
+			return $hashes;
+		}
+
+		$files = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ) );
+		foreach ( $files as $file ) {
+			$hashes[ substr( $file->getPathname(), strlen( $dir ) + 1 ) ] = (string) sha1_file( $file->getPathname() );
+		}
+		ksort( $hashes );
+
+		return $hashes;
+	}
+
+	/**
+	 * Printable name of a hook callback.
+	 *
+	 * @param mixed $callback Callback.
+	 * @return string
+	 */
+	private function callable_name( mixed $callback ): string {
+		if ( is_string( $callback ) ) {
+			return $callback;
+		}
+		if ( is_array( $callback ) && isset( $callback[0], $callback[1] ) ) {
+			return ( is_object( $callback[0] ) ? get_class( $callback[0] ) : (string) $callback[0] ) . '::' . $callback[1];
+		}
+		return $callback instanceof Closure ? 'Closure' : get_debug_type( $callback );
+	}
+
+	/**
+	 * Record one check.
+	 *
+	 * @param bool   $passed      Whether the check passed.
+	 * @param string $description What was checked.
+	 * @param string $detail      Shown on failure.
+	 */
+	private function ok( bool $passed, string $description, string $detail = '' ): void {
+		++$this->count;
+		if ( ! $passed ) {
+			++$this->failures;
+		}
+
+		printf( "%s %d - %s\n", $passed ? 'ok' : 'not ok', $this->count, $description );
+		if ( ! $passed && '' !== $detail ) {
+			$this->diag( $detail );
+		}
+	}
+
+	/**
+	 * Print a diagnostic line.
+	 *
+	 * @param string $message Message.
+	 */
+	private function diag( string $message ): void {
+		foreach ( explode( "\n", $message ) as $line ) {
+			printf( "# %s\n", $line );
+		}
+	}
+}

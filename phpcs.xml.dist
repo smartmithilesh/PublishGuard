@@ -1,11 +1,45 @@
 <?xml version="1.0"?>
 <ruleset name="PublishGuard">
-  <description>WordPress code standards for plugin sources.</description>
+  <description>WordPress Coding Standards for the plugin sources.</description>
+
   <file>plugins/publishguard</file>
   <file>plugins/publishguard-pro</file>
   <exclude-pattern>*/vendor/*</exclude-pattern>
   <exclude-pattern>*/node_modules/*</exclude-pattern>
+
   <arg name="extensions" value="php"/>
-  <rule ref="WordPress"/>
+  <arg name="colors"/>
+  <arg value="sp"/>
+
+  <config name="minimum_wp_version" value="6.7"/>
+  <!-- Only effective if PHPCompatibility is added; see docs/DECISIONS.md. -->
   <config name="testVersion" value="8.2-"/>
+
+  <rule ref="WordPress"/>
+
+  <rule ref="WordPress.WP.I18n">
+    <properties>
+      <property name="text_domain" type="array">
+        <element value="publishguard"/>
+      </property>
+    </properties>
+  </rule>
+
+  <rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+    <properties>
+      <property name="prefixes" type="array">
+        <element value="publishguard"/>
+        <element value="PublishGuard"/>
+      </property>
+    </properties>
+  </rule>
+
+  <!-- Classes under src/ follow PSR-4 file names (src/Settings/SettingsSchema.php)
+       to match the plugin's own autoloader; see docs/DECISIONS.md. -->
+  <rule ref="WordPress.Files.FileName.InvalidClassFileName">
+    <exclude-pattern>*/src/*</exclude-pattern>
+  </rule>
+  <rule ref="WordPress.Files.FileName.NotHyphenatedLowercase">
+    <exclude-pattern>*/src/*</exclude-pattern>
+  </rule>
 </ruleset>

@@ -1,0 +1,38 @@
+#!/usr/bin/env sh
+# Run PHP, or Composer, with the PHP build that XAMPP's Apache actually uses.
+#
+# On this machine XAMPP Apache hands .php requests to PHP-FPM 8.4.21
+# (/opt/php-8.4.21, see /opt/lampp/etc/extra/httpd-xampp.conf). The bundled
+# /opt/lampp/bin/php is 8.1.25, is not used by the web server and is below the
+# plugin's PHP 8.2 minimum, so it is deliberately not the default here.
+#
+#   scripts/xampp-php -v
+#   scripts/xampp-php composer install
+#   scripts/xampp-php composer check
+#
+# Override with PUBLISHGUARD_PHP=/path/to/php and PUBLISHGUARD_COMPOSER=/path/to/composer.
+set -eu
+
+PHP_BIN="${PUBLISHGUARD_PHP:-/opt/php-8.4.21/bin/php}"
+
+if [ ! -x "$PHP_BIN" ]; then
+	echo "xampp-php: PHP binary not found or not executable: $PHP_BIN" >&2
+	echo "Set PUBLISHGUARD_PHP to the PHP your XAMPP Apache uses." >&2
+	exit 127
+fi
+
+# Use the same ini files as PHP-FPM; ignore any PHP_INI_SCAN_DIR from other
+# PHP installs (for example Herd) in the user's shell.
+unset PHP_INI_SCAN_DIR
+
+if [ "${1:-}" = "composer" ]; then
+	shift
+	COMPOSER_BIN="${PUBLISHGUARD_COMPOSER:-$(command -v composer || true)}"
+	if [ -z "$COMPOSER_BIN" ]; then
+		echo "xampp-php: composer not found; set PUBLISHGUARD_COMPOSER." >&2
+		exit 127
+	fi
+	exec "$PHP_BIN" "$COMPOSER_BIN" "$@"
+fi
+
+exec "$PHP_BIN" "$@"

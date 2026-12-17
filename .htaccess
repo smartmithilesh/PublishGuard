@@ -1,0 +1,5 @@
+# This development repository sits inside the XAMPP web root (htdocs) and is
+# reachable through the testphp.local virtual host. Never serve it over HTTP:
+# it will contain vendor/ dev tooling and may contain a local .env file.
+# WordPress loads the plugin from its own synced copy, not from this directory.
+Require all denied

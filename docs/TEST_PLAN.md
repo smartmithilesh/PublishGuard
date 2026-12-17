@@ -1,5 +1,5 @@
 # Test plan and release gates
-Current kit contains no functional tests. Add PHPUnit pure domain tests and a separate real WordPress integration suite in sprint 1/5. Use disposable database/fixtures; never run against production. Pin WP test version and dependencies; record actual versions.
+Sprint 1 added a pure PHPUnit unit suite and a smoke/lifecycle runner for the local WordPress; see "Suites and commands" below. The real WordPress integration suite arrives in sprint 5. Use disposable database/fixtures; never run against production. Pin WP test version and dependencies; record actual versions.
 
 | ID | Scenario | Expected |
 |---|---|---|
@@ -31,3 +31,22 @@ Current kit contains no functional tests. Add PHPUnit pure domain tests and a se
 Matrix: PHP 8.2/8.3/8.4 with compatible WordPress minimum and latest stable at test time, Gutenberg bundled/current and Classic Editor, default theme plus diverse third-party theme, single and basic multisite, MySQL 8.4 local. Record plugins/versions; avoid claiming combinations not tested. REST tests assert no transition/publish-hook side effects on rejection; scheduled tests run due event and inspect state. Use disposable cron with controlled time. Browser manual checklist: settings save, select modes, invalid/valid publish, intentional warning, media update, post remains nonpublic, no false success, no draft loss.
 CI initial checks: composer validate/install, php lint, WPCS, Compose config. Sprint 1 add actual pure tests; sprint 5 add WordPress integration harness; sprint 7 JS lint/build/editor tests; sprint 9 Plugin Check and regression matrix, run local/manual checks not feasible in CI. Fail CI on failures; no skip masquerading as pass. Document lockfiles and action versions.
 Release gate: tests T01–T15 for advertised supported paths, T17–T24 as relevant to planned features; no critical/high risks; verified ZIP install/upgrade/uninstall in clean WP; evidence logs and known limitations in release notes. No production-ready label until gates pass.
+
+## Suites and commands (XAMPP; see README and docs/ENVIRONMENT.md)
+| Suite | Command | Scope | Status |
+|---|---|---|---|
+| Lint | `scripts/xampp-php composer lint` | `php -l` with XAMPP PHP 8.4.21 | sprint 1 |
+| Standards | `scripts/xampp-php composer standards` | WPCS 3 on plugin sources | sprint 1 |
+| Unit | `scripts/xampp-php composer test` | Pure PHP: settings schema, autoloader, header/readme consistency | sprint 1 |
+| Smoke | `scripts/xampp-php composer smoke` | Real local WP, read-only: installed copy = source, bootstrap, no front-end hooks, settings validity, settings screen capability/render, no PHP errors from plugin files | sprint 1 |
+| Lifecycle smoke (T01) | `scripts/xampp-php composer smoke:lifecycle` | Deactivate preserves data, activation stores disabled defaults with no output, idempotent reactivation, uninstall keeps data without opt-in and deletes only with opt-in; restores original state | sprint 1 |
+| Integration | not yet | WordPress core test library + disposable DB | sprint 5 |
+
+The smoke runner is not a substitute for integration tests. It runs against the owner's development site and only touches PublishGuard's own options and active state.
+
+## Integration test plan (sprint 5) — needs owner approval before setup
+- Use the WordPress core PHPUnit test library (`wordpress-develop` tests/phpunit/includes or `wp-phpunit/wp-phpunit`) pinned to the tested WP version, with Yoast PHPUnit Polyfills.
+- The library **drops and recreates every table** in its configured database. It must use a dedicated, disposable database (for example `publishguard_tests`) and a dedicated MariaDB user with privileges on that database only. Never `wordpress_theme`, never `wordpress_test` (another site's data), never production.
+- Creating that database and user is an owner decision. The sprint 1 instruction was "do not create a new WordPress database", so this is not done yet. Alternative if the owner declines: run integration tests only in CI's ephemeral MySQL service.
+- `wp-tests-config.php` stays out of Git (holds local credentials). A guard in the bootstrap refuses to run unless DB_NAME matches an allowlisted disposable name.
+- Scope: T05–T13 save paths (REST, classic, core insert, scheduled), each asserting actual persisted status and absence of publish side effects.

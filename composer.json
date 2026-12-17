@@ -5,14 +5,37 @@
   "license": "GPL-2.0-or-later",
   "require": { "php": ">=8.2" },
   "require-dev": {
-    "squizlabs/php_codesniffer": "^3.10",
-    "wp-coding-standards/wpcs": "^3.1",
     "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-    "phpunit/phpunit": "^9.6"
+    "phpunit/phpunit": "^9.6",
+    "squizlabs/php_codesniffer": "^3.10",
+    "wp-coding-standards/wpcs": "^3.1"
   },
-  "config": { "allow-plugins": { "dealerdirect/phpcodesniffer-composer-installer": true }, "sort-packages": true },
+  "config": {
+    "allow-plugins": { "dealerdirect/phpcodesniffer-composer-installer": true },
+    "platform": { "php": "8.2.0" },
+    "sort-packages": true
+  },
   "scripts": {
-    "lint": "find plugins platform tests -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l",
-    "standards": "phpcs --standard=phpcs.xml.dist"
+    "lint": "@php scripts/lint.php plugins platform tests scripts",
+    "standards": "@php vendor/bin/phpcs",
+    "standards:fix": "@php vendor/bin/phpcbf",
+    "test": "@php vendor/bin/phpunit",
+    "smoke": "@php tests/wordpress/smoke.php",
+    "smoke:lifecycle": "@php tests/wordpress/smoke.php --lifecycle",
+    "check": [
+      "@composer validate --strict",
+      "@lint",
+      "@standards",
+      "@test"
+    ]
+  },
+  "scripts-descriptions": {
+    "lint": "PHP syntax check with the PHP binary running Composer.",
+    "standards": "WordPress Coding Standards on the plugin sources.",
+    "standards:fix": "Auto-fix fixable coding standards violations.",
+    "test": "PHPUnit unit suite (pure PHP, no WordPress or database).",
+    "smoke": "Read-only checks against the local WordPress install (PUBLISHGUARD_WP_PATH).",
+    "smoke:lifecycle": "Smoke checks plus a deactivate/activate/uninstall cycle on the local WordPress install; restores the original state.",
+    "check": "validate + lint + standards + test."
   }
 }

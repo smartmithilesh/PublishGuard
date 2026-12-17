@@ -21,9 +21,12 @@ jobs:
           coverage: none
       - run: composer validate --strict
       - run: composer install --no-interaction --prefer-dist
+      - run: composer audit
       - run: composer lint
       - run: composer standards
-      # Sprint 1/9: add PHPUnit and WordPress integration jobs; no placeholder tests.
+      - run: composer test
+      # WordPress integration job (disposable database) is a sprint 5 deliverable.
+      # Before production: pin actions to verified commit SHAs (docs/SECURITY.md).
   compose:
     runs-on: ubuntu-latest
     steps:

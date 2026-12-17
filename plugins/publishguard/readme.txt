@@ -2,16 +2,30 @@
 Tags: editorial, publishing, featured image
 Requires at least: 6.7
 Requires PHP: 8.2
-Stable tag: 0.0.1
+Stable tag: 0.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Development bootstrap only. Not for public distribution.
+Development build only. Not for public distribution.
 
 == Description ==
 PublishGuard is planned as a configurable publishing quality control plugin.
-No checks have been implemented in this scaffold.
+
+This development build contains the plugin foundation only: settings storage
+with every rule disabled by default, and a read-only status screen under
+Settings > PublishGuard. It does not check or block anything yet.
+
+The plugin makes no external network requests and loads nothing on the site front end.
+
+== Frequently Asked Questions ==
+= What happens to my settings when I deactivate or delete the plugin? =
+Deactivating keeps all settings. Deleting the plugin also keeps them unless a
+site administrator has explicitly opted in to data removal.
 
 == Changelog ==
+= 0.1.0 =
+* Foundation: autoloader, activation/deactivation lifecycle, versioned settings
+  schema with disabled-by-default rules, read-only status screen, opt-in uninstall.
+
 = 0.0.1 =
 * Development bootstrap.
