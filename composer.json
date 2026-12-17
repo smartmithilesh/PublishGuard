@@ -25,6 +25,7 @@
     "smoke:media": "@php tests/wordpress/smoke.php --media",
     "smoke:content": "@php tests/wordpress/smoke.php --content",
     "smoke:publishing": "@php tests/wordpress/smoke.php --publishing",
+    "smoke:admin": "@php tests/wordpress/smoke.php --admin",
     "check": [
       "@composer validate --strict",
       "@lint",
@@ -41,6 +42,7 @@
     "smoke:media": "Smoke checks plus image-rule scenarios on the local WordPress install: attachments live only in the in-process object cache, files in a temporary directory, HTTP blocked, no database writes.",
     "smoke:content": "Smoke checks plus content-rule scenarios using the local site's real post type features, taxonomies, default category and users; read-only, HTTP blocked, asserts no content filters run.",
     "smoke:publishing": "Smoke checks plus real saves through REST, the classic editor, wp_insert_post/wp_update_post and the scheduled-publish cron hook on the local site, all inside one database transaction that is rolled back; DDL/COMMIT blocked, HTTP and mail blocked.",
+    "smoke:admin": "Smoke checks plus the settings screen on the local site: every role and anonymous refused, CSRF and wrong-action nonces refused, invalid and hostile input rejected atomically, form round trip, reset confirmation, labels and escaping; inside one rolled-back transaction.",
     "smoke:lifecycle": "Smoke checks plus a deactivate/activate/uninstall cycle on the local WordPress install; restores the original state.",
     "check": "validate + lint + standards + test."
   }

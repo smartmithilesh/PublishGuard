@@ -57,6 +57,20 @@ final class SettingsRepository {
 	}
 
 	/**
+	 * Replace the stored settings with the defaults (every rule disabled).
+	 *
+	 * @return void
+	 */
+	public function reset(): void {
+		if ( false === get_option( self::OPTION, false ) ) {
+			add_option( self::OPTION, SettingsSchema::defaults(), '', false );
+			return;
+		}
+
+		update_option( self::OPTION, SettingsSchema::defaults(), false );
+	}
+
+	/**
 	 * Validate and store submitted settings. Nothing is stored on any error.
 	 *
 	 * @param mixed $input Submitted payload, already unslashed.

@@ -1,6 +1,6 @@
 # Extending PublishGuard: rules, contexts and decisions
 
-Status: engine contract version 1 (plugin 0.5.0, sprint 5). The engine runs on every save path described in docs/ENFORCEMENT.md (REST, classic/core, scheduled), so these hooks run during real saves.
+Status: engine contract version 1 (plugin 0.6.0, sprint 6). The engine runs on every save path described in docs/ENFORCEMENT.md (REST, classic/core, scheduled), so these hooks run during real saves.
 
 ## Concepts
 | Type | What it is |

@@ -1,6 +1,6 @@
 # PublishGuard — development repository
 
-A development repository and implementation brief, not a finished or installable commercial product. Sprint 1 (foundation: bootstrap, settings, lifecycle), sprint 2 (validation engine, docs/EXTENDING.md) sprint 3 (image rules R01–R05) sprint 4 (content rules R06–R10) and sprint 5 (enforcement on REST, classic/core and scheduled save paths, docs/ENFORCEMENT.md) are implemented. The settings editing UI, editor preview, Pro and commerce are delivered in later sprints.
+A development repository and implementation brief, not a finished or installable commercial product. Sprint 1 (foundation: bootstrap, settings, lifecycle), sprint 2 (validation engine, docs/EXTENDING.md) sprint 3 (image rules R01–R05) sprint 4 (content rules R06–R10) and sprint 5 (enforcement on REST, classic/core and scheduled save paths, docs/ENFORCEMENT.md) and sprint 6 (editable Settings > PublishGuard screen) are implemented. Editor preview, Pro and commerce are delivered in later sprints.
 
 ## Local environment: existing XAMPP WordPress (Linux Mint)
 
@@ -36,6 +36,7 @@ scripts/xampp-php composer smoke:lifecycle # optional: deactivate/activate/unins
 scripts/xampp-php composer smoke:media     # optional: image rule scenarios, no DB writes, HTTP blocked
 scripts/xampp-php composer smoke:content   # optional: content rule scenarios, read-only, HTTP blocked
 scripts/xampp-php composer smoke:publishing # optional: real saves on every save path, rolled back
+scripts/xampp-php composer smoke:admin      # optional: settings screen roles/CSRF/invalid input, rolled back
 ```
 
 | Command | What it does | Writes to WordPress? |
@@ -48,6 +49,7 @@ scripts/xampp-php composer smoke:publishing # optional: real saves on every save
 | `scripts/xampp-php composer smoke:media` | Engine checks plus image-rule scenarios through real core attachment APIs; works with PublishGuard inactive (classes only) | Nothing: attachments live in the in-process object cache, files in a temporary directory that is removed; asserts zero DB writes and zero HTTP |
 | `scripts/xampp-php composer smoke:content` | Engine checks plus content-rule scenarios using the site's real post type features, taxonomies, default category and users; works with PublishGuard inactive | Nothing: read-only; asserts zero DB writes, zero HTTP and that no content filter or shortcode runs |
 | `scripts/xampp-php composer smoke:publishing` | Real saves through REST, classic `edit_post()`, `wp_insert_post`/`wp_update_post`, the scheduled-publish hook and autosave; requires all tables InnoDB | Nothing kept: one transaction, always rolled back; statements that would commit are blocked; HTTP and mail blocked. AUTO_INCREMENT counters advance (IDs skipped) |
+| `scripts/xampp-php composer smoke:admin` | Settings screen: roles, nonces, invalid and hostile input, round trip, reset, labels, escaping; creates temporary users | Nothing kept: one transaction, always rolled back; mail and HTTP blocked |
 | `scripts/xampp-php composer smoke:lifecycle` | Also deactivates, activates and uninstalls PublishGuard, then restores its original state | PublishGuard's own options and active state, restored afterwards |
 
 ### Rules for using the existing install

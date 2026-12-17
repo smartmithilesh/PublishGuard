@@ -43,9 +43,10 @@ final class PublishGuardSmokeRunner {
 	 * @param bool $media     Whether to run the real-WordPress image rule scenarios.
 	 * @param bool $content   Whether to run the real-WordPress content rule scenarios.
 	 * @param bool $publish   Whether to run the real save-path scenarios (one rolled-back transaction).
+	 * @param bool $admin     Whether to run the settings screen scenarios (one rolled-back transaction).
 	 * @return int Process exit code.
 	 */
-	public function run( bool $lifecycle, bool $media = false, bool $content = false, bool $publish = false ): int {
+	public function run( bool $lifecycle, bool $media = false, bool $content = false, bool $publish = false, bool $admin = false ): int {
 		global $wpdb;
 
 		$this->diag( sprintf( 'WordPress %s at %s', get_bloginfo( 'version' ), ABSPATH ) );
@@ -56,9 +57,9 @@ final class PublishGuardSmokeRunner {
 
 		$active = is_plugin_active( self::PLUGIN );
 		$this->ok(
-			$active || $lifecycle || $media || $content || $publish,
-			$active ? 'PublishGuard is active' : 'PublishGuard is inactive (left as found; --lifecycle/--media/--content/--publishing do not need it active)',
-			'inactive: activate it, or run with --lifecycle, --media, --content or --publishing'
+			$active || $lifecycle || $media || $content || $publish || $admin,
+			$active ? 'PublishGuard is active' : 'PublishGuard is inactive (left as found; --lifecycle/--media/--content/--publishing/--admin do not need it active)',
+			'inactive: activate it, or run with --lifecycle, --media, --content, --publishing or --admin'
 		);
 
 		if ( $active ) {
@@ -67,7 +68,7 @@ final class PublishGuardSmokeRunner {
 			$this->check_settings();
 			$this->check_settings_page();
 			$this->check_engine();
-		} elseif ( $media || $content || $publish ) {
+		} elseif ( $media || $content || $publish || $admin ) {
 			// Leave the site's activation state alone: load only the installed
 			// copy's classes (no hooks, no activation) for the media checks.
 			$this->diag( 'PublishGuard is inactive; loading its classes only (no hooks) for these checks.' );
@@ -93,6 +94,13 @@ final class PublishGuardSmokeRunner {
 
 		if ( $publish ) {
 			( new PublishGuardPublishingChecks(
+				fn ( bool $passed, string $description, string $detail = '' ) => $this->ok( $passed, $description, $detail ),
+				fn ( string $message ) => $this->diag( $message )
+			) )->run();
+		}
+
+		if ( $admin ) {
+			( new PublishGuardAdminChecks(
 				fn ( bool $passed, string $description, string $detail = '' ) => $this->ok( $passed, $description, $detail ),
 				fn ( string $message ) => $this->diag( $message )
 			) )->run();
@@ -185,6 +193,9 @@ final class PublishGuardSmokeRunner {
 	 * The settings screen renders for administrators only.
 	 */
 	private function check_settings_page(): void {
+		// A real wp-admin request has these loaded (settings_errors(), submit_button()).
+		require_once ABSPATH . 'wp-admin/includes/admin.php';
+
 		add_filter(
 			'wp_die_handler',
 			static fn (): callable => static function ( $message ): void {
@@ -228,8 +239,8 @@ final class PublishGuardSmokeRunner {
 		$html = (string) ob_get_clean();
 
 		$this->ok(
-			str_contains( $html, '<h1>PublishGuard</h1>' ) && str_contains( $html, '<th scope="row">Enforcement</th>' ),
-			'settings screen renders status for an administrator'
+			str_contains( $html, '<h1>PublishGuard</h1>' ) && str_contains( $html, '<th scope="row">Blocking rules</th>' ) && str_contains( $html, 'action="' . admin_url( 'options.php' ) . '"' ),
+			'settings screen renders the policy summary and settings form for an administrator'
 		);
 		$this->ok( ! preg_match( '/<script|<style|<link/i', $html ), 'settings screen outputs no scripts, styles or external assets' );
 

@@ -1,4 +1,14 @@
 # Changelog
+## 0.6.0 — sprint 6 admin (development build, unreleased)
+- Settings > PublishGuard is now editable through the Settings API (`register_setting`, options.php): post types (registered types with an admin UI; stored types that are no longer registered stay listed), global mode, unknown-fact policy, per-rule Disabled/Warn/Block with typed parameters and units, data removal on uninstall, current-policy summary, contextual help tabs.
+- `Admin\SettingsForm` converts the form strictly to each parameter's type. Nothing is clamped or silently dropped, and every problem is reported with the rule and field named. Any invalid value rejects the whole submission and keeps the stored settings. Rules that are not registered now keep their stored settings.
+- The sanitize callback repeats options.php's capability and nonce checks (defence in depth) and passes non-form `update_option()` calls through unchanged.
+- Reset to defaults via admin-post.php with its own nonce and a required confirmation checkbox (`SettingsRepository::reset()`).
+- No scripts or styles. Every control is labelled; errors are text, not colour.
+- Tests:
+  - 379 unit tests (`SettingsFormTest`: strict integers, booleans, choices, hostile strings, collected errors, preserved unknown rules).
+  - `composer smoke:admin` (53 checks): every role and anonymous refused; forged and wrong-action nonces refused; hostile and invalid payloads rejected atomically; round trip of the rendered form; reset confirmation; label coverage; escaping of a hostile third-party rule. Runs inside one rolled-back transaction.
+
 ## 0.5.0 — sprint 5 enforcement (development build, unreleased)
 - Enforcement on save paths (`src/Publishing`), documented in docs/ENFORCEMENT.md:
   - **REST** (`rest_pre_insert_{type}`) validates the effective proposed state: request fields, `featured_media` and terms, with explicit clears respected. It refuses a blocked publish with `WP_Error` 422 `publishguard_blocked` and structured blockers before anything is written.

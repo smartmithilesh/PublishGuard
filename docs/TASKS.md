@@ -39,6 +39,17 @@ Status notation: [ ] not started; [x] evidenced complete. Starter scaffold exist
     - real WP-Cron spawn (`wp-cron.php` over HTTP) not exercised; the hook is fired directly;
     - "Missed schedule" interplay with third-party schedulers not tested.
 - [ ] PG-009 Settings UI, types/global override; T13–T15.
+  - 2026-12-17 (branch `feature/sprint-06`): Settings API screen (`Admin\SettingsPage`) with post types, global mode, unknown policy, per-rule action and typed parameters with units, data removal, policy summary, help tabs, reset with confirmation. `Admin\SettingsForm` strict form translation. `SettingsRepository::reset()`.
+    - Evidence with PHP 8.4.21, WordPress 7.2, MariaDB 10.4.32: `composer check` exit 0 (lint 83 files; WPCS clean; PHPUnit OK, 379 tests, 1316 assertions); `composer audit` no advisories.
+    - `smoke:admin` 53/53. Other suites: `smoke` 20/20, `smoke:media` 52/52, `smoke:content` 36/36, `smoke:publishing` 69/69, `smoke:lifecycle` 33/33.
+    - Anonymous HTTP through Apache: settings screen 302 to login, options.php POST 302 to login, admin-post reset 400; stored option hash unchanged.
+    - 11/13 mutants killed (capability and nonce in sanitize, reset nonce, capability and confirmation, render capability, post type allowlist, label escaping, integer and boolean strictness, absent-rule handling). The 2 survivors are equivalent on this data: a `break` in the post type loop, and the error branch returning normalized previous settings instead of the raw stored row.
+    - DB snapshot: every table identical except `wp_options`, where only PublishGuard's two rows were re-created by the lifecycle suite; the settings value hash is unchanged.
+  - **Remaining**:
+    - owner browser check of saving as administrator (options.php with a real session, "Settings saved." notice, keyboard order, screen reader announcement of errors);
+    - T13 custom post types with and without thumbnail/taxonomy/author support exercised only via content and media suites;
+    - multisite per-site settings not run;
+    - typed input is lost after a rejected save (documented).
 - [ ] PG-010 Editor preview and notices; T23.
 - [ ] PG-011 SEO adapter design and test fixtures; T16; Pro only.
 - [ ] PG-012 Security/performance/compatibility run; T14/T15/T22.

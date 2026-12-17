@@ -2,7 +2,7 @@
 Tags: editorial, publishing, featured image
 Requires at least: 6.7
 Requires PHP: 8.2
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,7 +15,7 @@ This development build contains the plugin foundation, the validation engine
 and twelve rules: featured image (set, minimum dimensions, maximum file size,
 allowed formats, alt text) and content (title, content, minimum word count,
 categories, tags, excerpt, valid author). It includes settings storage with every rule disabled by
-default, a read-only status screen under Settings > PublishGuard, and the
+default, a settings screen under Settings > PublishGuard, and the
 rule/decision engine.
 
 Enabled rules are checked when a post is published or scheduled, from the
@@ -25,8 +25,9 @@ block editor or REST API is refused with an explanation and nothing is saved.
 Other paths save the post as a draft (or keep it pending or private), keep its
 content and show the reasons on the edit screen. Drafts, autosaves and edits
 to posts that are already published are never blocked. Every rule is disabled
-by default; rules can only be enabled in stored settings until the settings
-screen gains editing in a later build.
+by default. Administrators choose post types, a global mode, what happens when
+a check cannot be evaluated, and Disabled, Warn or Block with its limits for
+each rule under Settings > PublishGuard.
 
 Image checks read only WordPress attachment data and, when the original file
 is inside the uploads directory on this server, its size and content type.
@@ -60,6 +61,12 @@ without spaces, is undercounted. Text produced by shortcodes or dynamic blocks
 is not counted. Numbers count as words; punctuation and emoji do not.
 
 == Changelog ==
+= 0.6.0 =
+* Settings screen: post types, global mode, unknown-fact policy, per-rule
+  action and limits with units, data removal on uninstall, reset with
+  confirmation, policy summary and contextual help. Invalid input is
+  rejected with the field named and nothing is saved.
+
 = 0.5.0 =
 * Enforcement: enabled rules are checked when a post is published or
   scheduled. REST and block editor saves are refused before anything is

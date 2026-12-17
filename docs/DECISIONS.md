@@ -80,3 +80,15 @@
 - **Documented gaps**: direct `wp_publish_post()` outside cron (core has no pre-filter), direct SQL, and custom controllers that bypass both hooks.
 - **Version 0.5.0**. Rules are still all disabled by default, and the settings screen is still read-only until sprint 6, so a site sees no change until rules are enabled in the stored option.
 
+## 2026-12-17 — Sprint 6 admin (owner: project owner; implemented by coding agent)
+- **Settings API with options.php** rather than a custom admin-post save handler, as the sprint asks. Native nonce, capability (`option_page_capability_publishguard`, default `manage_options`) and error display. The sanitize callback runs for every `update_option()` of the option, so only submissions carrying the form marker are translated; activation, migration and reset values pass through.
+- **Defence in depth**: the sanitize callback checks `manage_options` and the `publishguard-options` nonce again. This also makes both checks testable in-process, without a browser session.
+- **Atomic, explicit rejection**: one invalid value rejects the whole submission and keeps the stored option. Nothing is clamped or trimmed to fit, and each error names the rule and field. Alternative: save the valid parts; rejected because a partly applied policy is harder to reason about than "nothing changed".
+  - Limitation: after a rejected submission the screen shows the stored values, so the typed input is lost. Native `min`/`max`/`required` attributes on number fields catch most mistakes before submission, without JavaScript.
+- **Missing fields keep stored values**: the screen always submits every field. A hand-made request that omits a rule or parameter keeps its stored value, or the default if the stored value is invalid. Rules registered by an inactive extension keep their stored settings.
+- **Saving the form makes defaults explicit**: every registered rule gets an entry with all its parameters. The effective policy is unchanged, as checked by the round-trip test.
+- **Selectable post types**: registered types with `show_ui`, excluding attachments and WordPress's internal `wp_*` types. Stored types that are no longer registered remain listed so a save never drops them silently.
+- **Reset is a separate POST** to admin-post.php with its own nonce and a required confirmation checkbox, with no JavaScript `confirm()`. It writes the schema defaults.
+- **No admin CSS or JS**: core form classes only, labels for every control, `fieldset`/`legend` for groups, `aria-describedby` for help text, and errors as text in standard notices.
+- **Version 0.6.0**.
+
