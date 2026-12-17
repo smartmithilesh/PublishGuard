@@ -48,7 +48,7 @@ final readonly class ValidationContext {
 	 * @param Field                       $excerpt          Effective explicit excerpt.
 	 * @param Field                       $author_id        Effective author user ID.
 	 * @param Field                       $featured_image_id Effective featured image ID.
-	 * @param array<string, Field>        $terms            Term IDs for every taxonomy registered for the post
+	 * @param array<string, Field>        $terms            Term IDs (or names of terms to be created) for every taxonomy registered for the post
 	 *                                                      type (Field::unknown() when unresolved). A taxonomy
 	 *                                                      absent from this map does not apply to the post type.
 	 * @param string[]                    $supports         post_type_supports() features.
@@ -98,7 +98,7 @@ final readonly class ValidationContext {
 
 		foreach ( $terms as $taxonomy => $field ) {
 			self::check( Identifier::is_wp_key( $taxonomy ) && $field instanceof Field, 'Terms must map taxonomy keys to fields.' );
-			self::check( ! $field->is_known() || self::is_id_list( $field->value ), 'Terms must be lists of positive term IDs.' );
+			self::check( ! $field->is_known() || self::is_term_list( $field->value ), 'Terms must be lists of positive term IDs or new term names.' );
 		}
 
 		self::check( array_is_list( $supports ), 'Supports must be a list.' );
@@ -258,18 +258,20 @@ final readonly class ValidationContext {
 	}
 
 	/**
-	 * Whether a value is a list of positive integer IDs.
+	 * Whether a value is a list of positive term IDs or names of terms that
+	 * WordPress will create on save (non-empty strings, at most 200 bytes).
 	 *
 	 * @param mixed $value Candidate.
 	 * @return bool
 	 */
-	private static function is_id_list( mixed $value ): bool {
+	private static function is_term_list( mixed $value ): bool {
 		if ( ! is_array( $value ) || ! array_is_list( $value ) ) {
 			return false;
 		}
 
-		foreach ( $value as $id ) {
-			if ( ! is_int( $id ) || $id <= 0 ) {
+		foreach ( $value as $term ) {
+			$valid = is_int( $term ) ? $term > 0 : is_string( $term ) && '' !== trim( $term ) && strlen( $term ) <= 200;
+			if ( ! $valid ) {
 				return false;
 			}
 		}

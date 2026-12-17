@@ -1,6 +1,6 @@
 # Extending PublishGuard: rules, contexts and decisions
 
-Status: engine contract version 1 (plugin 0.4.0, sprint 4). The engine is not yet called from publishing paths; enforcement arrives in sprint 5. Until then these hooks run only when something calls `PublishGuard\Engine::validate()`.
+Status: engine contract version 1 (plugin 0.5.0, sprint 5). The engine runs on every save path described in docs/ENFORCEMENT.md (REST, classic/core, scheduled), so these hooks run during real saves.
 
 ## Concepts
 | Type | What it is |
@@ -60,6 +60,29 @@ add_action( 'publishguard_decision_recorded', function ( array $summary ) {
 ```
 Fires once per new decision (a cached repeat in the same request does not fire again). The summary is redacted: no titles, content, messages or details.
 
+### `publishguard_enforce` (filter, added in 0.5.0)
+```php
+add_filter( 'publishguard_enforce', function ( bool $enforce, \PublishGuard\Domain\ValidationContext $context ) {
+	// Skip only programmatic saves made while this importer runs.
+	if ( 'core' === $context->source->value && did_action( 'acme_import_started' ) && ! did_action( 'acme_import_finished' ) ) {
+		return false;
+	}
+	return $enforce;
+}, 10, 2 );
+```
+Return exactly `true` to enforce this save. Anything else skips validation for this save only, so no decision is recorded and no notice is stored. It is meant for trusted importers that validate in their own way. Keep the condition narrow: returning `false` broadly turns PublishGuard off.
+
+## Cooperative programmatic callers (0.5.0)
+```php
+$decision = \PublishGuard\Publishing\Api::check( array( 'ID' => $post_id, 'post_status' => 'publish' ) );
+if ( ! $decision->allow ) {
+	// $decision->blockers: list of RuleResult (rule_id, message_code, message).
+}
+```
+`Api::check()` validates exactly what `wp_insert_post( $postarr )` would save, with `post_status` defaulting to `publish`, and writes nothing. It throws `InvalidArgumentException` for an unknown post ID. Use it before calling `wp_publish_post()` directly, which PublishGuard cannot intercept outside the cron event.
+
+REST clients get HTTP 422 with code `publishguard_blocked`, plus a `data.publishguard` object (`allow`, `policy_version`, `blockers[]`, `warnings[]`, each `{rule, outcome, code, message, details}`). Successful responses carry the same object as `publishguard`. Details are in docs/ENFORCEMENT.md.
+
 ## Core rules (Free)
 Registered before `publishguard_register_rules` fires, so extensions cannot take these IDs. All are disabled until added to `rules` in settings. Every rule checks the post's featured image and is `not_applicable` when the post type has no `thumbnail` support.
 
@@ -105,7 +128,7 @@ Text is analysed by `Domain\Text` from the saved markup only: HTML comments (inc
 - **Explicit empty values**: `Field::proposed('')`, `proposed(0)` and `proposed([])` are explicit clears in the request and are evaluated as empty; the saved value is never used in their place.
 
 ### Context facts for content rules
-- `terms`: adapters include **every taxonomy registered for the post type** (unresolved ones as `Field::unknown()`); a taxonomy missing from the map does not apply (`has_taxonomy()`).
+- `terms`: adapters include **every taxonomy registered for the post type** (unresolved ones as `Field::unknown()`); a taxonomy missing from the map does not apply (`has_taxonomy()`). Since 0.5.0 a list may also contain **names of terms the same request creates** (non-empty strings of at most 200 bytes, for example new tags typed in the classic editor). Count rules treat each distinct entry as one term.
 - `default_category_id` (added in 0.4.0, default 0): the category WordPress assigns when the post is saved with none; 0 when none applies (core assigns it to `post` only).
 - `users` (added in 0.4.0): `user ID => bool`, whether the user is a valid author (exists; on multisite, is a member of the site). Absent means unknown (`is_valid_user()` returns null).
 - `Context\SiteFacts` provides these from WordPress: `supports()`, `taxonomies()`, `default_category_id()`, `is_valid_user()`. Each is a cheap core call; none queries posts.

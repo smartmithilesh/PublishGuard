@@ -18,7 +18,26 @@ Status notation: [ ] not started; [x] evidenced complete. Starter scaffold exist
   - 2026-12-17 (branch `feature/sprint-04`): rules `title_required`, `content_required`, `content_min_words`, `categories_required`, `tags_required`, `excerpt_required`, `author_required` (disabled by default); `Domain\Text` (markup stripping without shortcode execution, Unicode word count); context facts `default_category_id` and `users`; `Context\SiteFacts`. Evidence with PHP 8.4.21: `composer check` exit 0 (validate ok; lint 74 files; WPCS 51 files clean; PHPUnit OK, 341 tests, 1213 assertions); `composer audit` no advisories; 21/21 hand-made mutants killed (thresholds, duplicates, default-category handling, author states, feature support, encoding, comment/script/shortcode stripping, NBSP/zero-width, embedded media, entities, CJK, and in real WP: default category scope, user existence); `composer smoke` 20/20; `smoke:media` 52/52; `smoke:content` 36/36 (no DB writes, no HTTP, no content filters/shortcodes/block rendering; 100,000-word post in ≈19 ms); `smoke:lifecycle` 33/33; DB snapshot before/after identical except PublishGuard's two options re-created by the lifecycle test (same values). `validate-kit.py` PASS. Acceptance gate: blank HTML, multibyte samples, threshold, empty and default taxonomy, unsupported type, deleted user, explicit empty values, drafts unaffected — covered; word-count limitations documented (docs/EXTENDING.md, readme FAQ).
   - **Remaining**: rules not yet called from publishing (PG-007, sprint 5); adapters must fill `terms`, `default_category_id` and `users` as documented. First GitHub Actions run to be checked after push.
 - [ ] PG-007 REST/core/classic pre-publication adapters; T05–T10; prove no public side effects.
+  - 2026-12-17 (branch `feature/sprint-05`): `Publishing\Enforcer` (REST `rest_pre_insert_{type}` → 422 before persistence; core `wp_insert_post_data` → non-public fallback), `ContextFactory` (effective proposed state per path), `Notices` (edit-screen notices, post meta), `Api::check()`, filter `publishguard_enforce`; hook/order matrix, field sources, error contract and gaps in docs/ENFORCEMENT.md.
+    - Evidence with PHP 8.4.21, WordPress 7.2, MariaDB 10.4.32: `composer check` exit 0 (validate ok; lint 80 files; WPCS 55 files clean; PHPUnit OK, 348 tests, 1243 assertions); `composer audit` no advisories.
+    - `composer smoke:publishing` 69/69: real saves via REST, classic `edit_post()`, `wp_insert_post`/`wp_update_post`, cron hook, autosave and revision restore. Everything ran in one rolled-back transaction: no commit-causing statement, no HTTP, no mail, every created post gone afterwards. Blocked REST and cron saves showed zero publish transitions.
+    - Other suites: `smoke` 20/20, `smoke:media` 52/52, `smoke:content` 36/36, `smoke:lifecycle` 33/33.
+    - DB snapshot before/after all suites: every table's checksum identical except `wp_options`, where only PublishGuard's two options were re-created by the lifecycle test. AUTO_INCREMENT counters advanced (rollback does not reset them).
+    - 21/21 hand-made mutants of `Enforcer`/`ContextFactory` killed after adding checks for five initial survivors (slug reset, scheduled-post autosave, explicit category clears on REST and `tax_input`, `tags_input`). One further mutant (UTF-8-safe cut of term names over 200 bytes) is not covered by any test.
+  - **Remaining**:
+    - owner review;
+    - manual browser checks: block editor publish/blocked message, classic screen notice, Quick/Bulk Edit;
+    - application-password REST over HTTP;
+    - XML-RPC/WP-CLI binaries;
+    - multisite, minimum WP 6.7, MySQL 8 and PHP 8.2/8.3 matrix not run.
+    - stored notices (cron or core fallback) are rendered through `admin_notices`, which the block editor may not show; showing them inside the block editor belongs to PG-010.
 - [ ] PG-008 Scheduled/other pathway research and integration; T11/T12; documented limits.
+  - 2026-12-17 (branch `feature/sprint-05`): scheduled path at `publish_future_post` priority 5. It is checked when scheduling and when due; a due post that became invalid moves to draft with a `cron` notice and core's publisher is skipped for that event only; early events are ignored. Quick/Bulk Edit, programmatic and XML-RPC/WP-CLI go through the core adapter.
+    - Documented gaps: direct `wp_publish_post()` (proven by test to publish unchecked), direct SQL, custom controllers bypassing both hooks.
+    - Evidence: the cron checks in `smoke:publishing` (above).
+  - **Remaining**:
+    - real WP-Cron spawn (`wp-cron.php` over HTTP) not exercised; the hook is fired directly;
+    - "Missed schedule" interplay with third-party schedulers not tested.
 - [ ] PG-009 Settings UI, types/global override; T13–T15.
 - [ ] PG-010 Editor preview and notices; T23.
 - [ ] PG-011 SEO adapter design and test fixtures; T16; Pro only.

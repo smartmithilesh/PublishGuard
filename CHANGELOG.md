@@ -1,4 +1,15 @@
 # Changelog
+## 0.5.0 — sprint 5 enforcement (development build, unreleased)
+- Enforcement on save paths (`src/Publishing`), documented in docs/ENFORCEMENT.md:
+  - **REST** (`rest_pre_insert_{type}`) validates the effective proposed state: request fields, `featured_media` and terms, with explicit clears respected. It refuses a blocked publish with `WP_Error` 422 `publishguard_blocked` and structured blockers before anything is written.
+  - **Core** (`wp_insert_post_data`: classic editor, Quick/Bulk Edit, `wp_insert_post`/`wp_update_post`, XML-RPC, WP-CLI) saves a blocked publish with its previous draft, pending or private status, otherwise draft. Content is kept and draft date/slug behaviour is preserved.
+  - **Scheduled** (`publish_future_post`, priority 5) moves a due post that became invalid to draft. Core's publisher is skipped for that event only.
+  - Each save is validated once. Autosaves, revisions and published edits are untouched.
+- Editor notices stored in `_publishguard_notice` post meta, shown on the edit screen and removed on uninstall. REST responses carry a `publishguard` decision object.
+- Public API: `Publishing\Api::check()` (no writes) and filter `publishguard_enforce`. Term lists in `ValidationContext` may contain names of terms created in the same request.
+- Known gaps: direct `wp_publish_post()` outside cron and direct SQL are not checked.
+- Tests: 348 unit tests. `composer smoke:publishing` makes real saves through REST, classic, core, cron, autosave and revisions on the existing site inside one rolled-back transaction (69 checks); 21/21 hand-made mutants killed.
+
 ## 0.4.0 — sprint 4 content (development build, unreleased)
 - Rules R06–R10 as core rules, all disabled by default: `title_required`, `content_required` (empty blocks, `&nbsp;`, breaks and comments are empty; media and dynamic blocks are content), `content_min_words` (inclusive, default 300, 1–100000), `categories_required` (default category does not count unless `count_default_category`; empty selection on posts is treated as the default WordPress will assign), `tags_required`, `excerpt_required` (hand-written excerpt only), `author_required` (existing user, member of the site on multisite).
 - `Domain\Text`: markup to plain text and Unicode word counting without executing shortcodes, rendering blocks or applying filters; limitations documented.

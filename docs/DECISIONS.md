@@ -61,3 +61,22 @@
 - **`Context\SiteFacts`** supplies supports, taxonomies, default category and user validity for the sprint 5 adapters; each is one cached core call, no post queries.
 - **Version 0.4.0**; still not called from save paths, so publishing behaviour is unchanged.
 
+## 2026-12-17 — Sprint 5 enforcement (owner: project owner; implemented by coding agent)
+- **No disposable database** (owner instruction "no new database"). Save-path tests run on the existing development site inside one InnoDB transaction that is always rolled back, with commit-causing statements blocked (`composer smoke:publishing`).
+  - Alternatives: the WordPress core PHPUnit library with a disposable DB (declined by the owner); CI-only MySQL (possible later).
+  - Cost: InnoDB AUTO_INCREMENT counters advance on each run, so IDs are skipped. Data checksums were verified unchanged.
+- **REST blocks before persistence** via `rest_pre_insert_{type}` (priority 99, after other plugins' changes), returning `WP_Error` 422 `publishguard_blocked` with a structured `publishguard` payload. This is the only path where refusal is possible without writing anything.
+- **Core/classic fallback is a non-public status, not an error**. `wp_insert_post_data` cannot abort a save, so a blocked publish keeps the previous `draft`, `pending` or `private` status, otherwise `draft`. Draft date and slug behaviour is restored and content is kept.
+  - Alternatives considered: revert after `transition_post_status`, rejected because publish side effects (notifications, pings, caches) would already have run. `wp_die()`, rejected because it loses the edit.
+  - Covers Quick/Bulk Edit, XML-RPC and WP-CLI, whose feedback is limited to the stored notice.
+- **Scheduled posts are re-validated at `publish_future_post` priority 5**, before core's `check_and_publish_future_post` (10). A blocked post is moved to draft by `wp_update_post()`, and core's handler is removed for that event only, then restored by a one-shot callback.
+  - Early events are ignored, so core reschedules them.
+  - Alternative: leave the post `future` and unschedule it, rejected because a `future` post past its date shows as "Missed schedule" and could be republished by other tools.
+- **One validation per save**: a REST approval (`type:ID` or `type:new`) is consumed by the following `wp_insert_post_data` call. Nested saves are matched to their own pending entry (last in, first out).
+- **Autosave routes are skipped explicitly**. Core's autosave controller reuses `rest_pre_insert_{type}` without checking for `WP_Error`, so a refusal there would corrupt the autosave. This was found by mutation testing.
+- **Notices are post meta** (`_publishguard_notice`, at most 20 items, cleared on publish and on uninstall). They are not transients or user meta, so editors see why a post was kept as a draft regardless of who saved it or whether the save came from cron.
+- **Term names in context term lists**: classic `tax_input`, `tags_input` and REST can create terms in the same save. The adapter resolves existing names to IDs and keeps new names (≤ 200 bytes), so count rules see the real proposed count. This is an additive change to `ValidationContext` validation; the contract version is unchanged.
+- **Cooperative API**: `Publishing\Api::check()` mirrors `wp_insert_post()` input without writing. The filter `publishguard_enforce` lets a trusted importer opt out per save.
+- **Documented gaps**: direct `wp_publish_post()` outside cron (core has no pre-filter), direct SQL, and custom controllers that bypass both hooks.
+- **Version 0.5.0**. Rules are still all disabled by default, and the settings screen is still read-only until sprint 6, so a site sees no change until rules are enabled in the stored option.
+

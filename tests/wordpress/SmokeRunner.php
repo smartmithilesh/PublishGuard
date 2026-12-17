@@ -42,9 +42,10 @@ final class PublishGuardSmokeRunner {
 	 * @param bool $lifecycle Whether to run the deactivate/activate/uninstall cycle.
 	 * @param bool $media     Whether to run the real-WordPress image rule scenarios.
 	 * @param bool $content   Whether to run the real-WordPress content rule scenarios.
+	 * @param bool $publish   Whether to run the real save-path scenarios (one rolled-back transaction).
 	 * @return int Process exit code.
 	 */
-	public function run( bool $lifecycle, bool $media = false, bool $content = false ): int {
+	public function run( bool $lifecycle, bool $media = false, bool $content = false, bool $publish = false ): int {
 		global $wpdb;
 
 		$this->diag( sprintf( 'WordPress %s at %s', get_bloginfo( 'version' ), ABSPATH ) );
@@ -55,9 +56,9 @@ final class PublishGuardSmokeRunner {
 
 		$active = is_plugin_active( self::PLUGIN );
 		$this->ok(
-			$active || $lifecycle || $media || $content,
-			$active ? 'PublishGuard is active' : 'PublishGuard is inactive (left as found; --lifecycle/--media/--content do not need it active)',
-			'inactive: activate it, or run with --lifecycle, --media or --content'
+			$active || $lifecycle || $media || $content || $publish,
+			$active ? 'PublishGuard is active' : 'PublishGuard is inactive (left as found; --lifecycle/--media/--content/--publishing do not need it active)',
+			'inactive: activate it, or run with --lifecycle, --media, --content or --publishing'
 		);
 
 		if ( $active ) {
@@ -66,7 +67,7 @@ final class PublishGuardSmokeRunner {
 			$this->check_settings();
 			$this->check_settings_page();
 			$this->check_engine();
-		} elseif ( $media || $content ) {
+		} elseif ( $media || $content || $publish ) {
 			// Leave the site's activation state alone: load only the installed
 			// copy's classes (no hooks, no activation) for the media checks.
 			$this->diag( 'PublishGuard is inactive; loading its classes only (no hooks) for these checks.' );
@@ -85,6 +86,13 @@ final class PublishGuardSmokeRunner {
 
 		if ( $content ) {
 			( new PublishGuardContentChecks(
+				fn ( bool $passed, string $description, string $detail = '' ) => $this->ok( $passed, $description, $detail ),
+				fn ( string $message ) => $this->diag( $message )
+			) )->run();
+		}
+
+		if ( $publish ) {
+			( new PublishGuardPublishingChecks(
 				fn ( bool $passed, string $description, string $detail = '' ) => $this->ok( $passed, $description, $detail ),
 				fn ( string $message ) => $this->diag( $message )
 			) )->run();
@@ -132,7 +140,8 @@ final class PublishGuardSmokeRunner {
 	private function check_front_end_footprint(): void {
 		global $wp_filter;
 
-		$expected = array( 'plugins_loaded', 'activate_' . self::PLUGIN, 'deactivate_' . self::PLUGIN );
+		// Save-path hooks act only on publish/future saves and print nothing.
+		$expected = array( 'plugins_loaded', 'activate_' . self::PLUGIN, 'deactivate_' . self::PLUGIN, 'rest_api_init', 'wp_insert_post_data', 'wp_insert_post', 'publish_future_post', 'transition_post_status' );
 		$found    = array();
 
 		foreach ( $wp_filter as $hook => $hook_object ) {
@@ -146,7 +155,7 @@ final class PublishGuardSmokeRunner {
 		}
 
 		$unexpected = array_diff( array_keys( $found ), $expected );
-		$this->ok( array() === $unexpected, 'no front-end hooks (scripts, styles, output)', 'unexpected: ' . implode( ', ', $unexpected ) );
+		$this->ok( array() === $unexpected, 'front end: only save-path hooks, none for scripts, styles or output', 'unexpected: ' . implode( ', ', $unexpected ) );
 	}
 
 	/**

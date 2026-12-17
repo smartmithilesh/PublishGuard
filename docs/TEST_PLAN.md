@@ -46,13 +46,48 @@ Release gate: tests T01–T15 for advertised supported paths, T17–T24 as relev
 | Unit: content rules (T02 R06–R10) | `scripts/xampp-php composer test` | `tests/Unit/Domain/TextTest`: blank HTML and empty blocks, embedded media and dynamic blocks, 28 word-count samples (Latin, German, Greek, Cyrillic, Arabic, Hebrew, Devanagari, Korean, Chinese, Japanese, Thai, decomposed accents, emoji, entities, shortcodes, script), invalid UTF-8, 100,000-word input. `tests/Unit/Rules/ContentRulesTest`: blank titles/content/excerpt, threshold 299/300/301, multibyte counts and plural messages, parameter ranges, default category counted or not, implicit default on empty categories, explicit empty terms, duplicates, taxonomy not applicable (page), deleted/zero/unknown author, unsupported features, unknown and unreadable values, drafts/pending/private/published edits/trash unaffected, scheduling checked. `CoreRulesTest` pins all 12 rule IDs | sprint 4 |
 | Content smoke (T02 in real WP) | `scripts/xampp-php composer smoke:content` | Engine checks plus `SiteFacts` against the real site (supports, taxonomies, default category for posts only incl. an in-memory custom type with categories, existing vs nonexistent user) and engine scenarios built from those facts: complete post passes, default-category-only blocked, empty post with deleted author blocked by all seven, draft and published edit unaffected, page not applicable, 100,000-word post (timing reported). Asserts no DB writes, no HTTP, and that `the_content`, `do_shortcode_tag` and `pre_render_block` never run. Works with PublishGuard inactive | sprint 4 |
 | Lifecycle smoke (T01) | `scripts/xampp-php composer smoke:lifecycle` | Deactivate preserves data, activation stores disabled defaults with no output, idempotent reactivation, uninstall keeps data without opt-in and deletes only with opt-in; restores original state | sprint 1 |
-| Integration | not yet | WordPress core test library + disposable DB | sprint 5 |
+| Save paths (T05–T12) | `scripts/xampp-php composer smoke:publishing` | Real saves through REST, classic `edit_post()`, `wp_insert_post`/`wp_update_post`, the `publish_future_post` cron hook and autosave on the existing site, inside one rolled-back transaction (see below) | sprint 5 |
 
 The smoke runner is not a substitute for integration tests. It runs against the owner's development site and only touches PublishGuard's own options and active state.
 
-## Integration test plan (sprint 5) — needs owner approval before setup
-- Use the WordPress core PHPUnit test library (`wordpress-develop` tests/phpunit/includes or `wp-phpunit/wp-phpunit`) pinned to the tested WP version, with Yoast PHPUnit Polyfills.
-- The library **drops and recreates every table** in its configured database. It must use a dedicated, disposable database (for example `publishguard_tests`) and a dedicated MariaDB user with privileges on that database only. Never `wordpress_theme`, never `wordpress_test` (another site's data), never production.
-- Creating that database and user is an owner decision. The sprint 1 instruction was "do not create a new WordPress database", so this is not done yet. Alternative if the owner declines: run integration tests only in CI's ephemeral MySQL service.
-- `wp-tests-config.php` stays out of Git (holds local credentials). A guard in the bootstrap refuses to run unless DB_NAME matches an allowlisted disposable name.
-- Scope: T05–T13 save paths (REST, classic, core insert, scheduled), each asserting actual persisted status and absence of publish side effects.
+## Save-path suite (sprint 5): existing site, one rolled-back transaction
+The owner decided that no new or disposable database is created. Instead `composer smoke:publishing` (`tests/wordpress/PublishingChecks.php`) runs real saves on the development site, and none of them persist:
+- **Isolation**:
+  - It refuses to run unless every WordPress table is InnoDB.
+  - Everything runs inside `START TRANSACTION`, with `ROLLBACK` in `finally` followed by `wp_cache_flush()`.
+  - A `query` filter replaces any statement that would end the transaction (DDL, COMMIT, ROLLBACK, BEGIN, autocommit, LOCK, SAVEPOINT) with `SELECT 1` and fails the run.
+  - HTTP (`pre_http_request`) and mail (`pre_wp_mail`) are blocked.
+  - Settings come from memory (`pre_option_publishguard_settings`); the stored option is never changed.
+  - Saves are made as the first administrator.
+  - After the run it checks that every post created is gone and that the temporary category was rolled back.
+  - `wp-cron` spawning is disabled. Scheduled events are fired by calling the `publish_future_post` hook directly, after moving the post's date into the past inside the transaction.
+- **Spies**: `transition_post_status` records every move to `publish`, so blocked scenarios assert no publish event. `publishguard_decision_recorded` counts decisions to assert one validation per save.
+- **Side effect**: InnoDB does not roll back AUTO_INCREMENT counters, so each run advances post, postmeta, term and option IDs (about 40 post IDs per run). Data checksums are unchanged. This is harmless: IDs are only skipped.
+- **Scenarios** (69 checks with the base smoke checks):
+  - T05/T08 REST: invalid create gives 422 `publishguard_blocked` with no row and no publish event; valid create publishes with one decision; a warning is reported in the response; draft unaffected.
+  - T06 REST: title and categories fixed in the same request; partial update uses stored data; explicit `categories: []` blocked, with the post and its saved terms untouched; same-request `featured_media` to a deleted ID blocked; default category counted only when configured and not explicitly cleared.
+  - T10 REST: published edit allowed; warnings-only mode; global off (no decision); unenabled type (page).
+  - T07 classic (`edit_post()`, simulating `load-post.php`):
+    - an invalid new post becomes a draft with its content kept, a floating date, an empty slug, notice meta with source `classic`, the "draft updated" redirect message and the rendered notice;
+    - a fixed draft publishes and its notice is cleared;
+    - new tag names typed in the same request count.
+  - T12 core and programmatic:
+    - `wp_insert_post` invalid becomes a draft with a `core` notice, and a titled blocked post gets no slug;
+    - `wp_update_post` (the Quick and Bulk Edit path) stays draft, and pending stays pending;
+    - private and trash are unaffected;
+    - published edits and revision restore are allowed;
+    - `tags_input` names count, and a `tax_input` category clear is respected;
+    - `Api::check()` makes no writes;
+    - the `publishguard_enforce` opt-out works;
+    - direct `wp_publish_post()` is a **documented gap** and publishes.
+  - T11 scheduled: scheduling invalid gives a draft; scheduling valid is allowed. Due cron on data that became invalid gives a draft with no publish event and a `cron` notice, and core's handler is restored. Due valid publishes. An early event is ignored even for an invalid post.
+  - T09 autosave (run last, because core defines `DOING_AUTOSAVE` for the rest of the process): draft autosave allowed. Autosave of a scheduled post is stored intact; core ignores errors from that filter on this route.
+- **Mutation check**: 21 hand-made mutants of `Enforcer` and `ContextFactory` (sprint 5 evidence in docs/TASKS.md).
+- **Not covered here** (manual or later):
+  - real browser flows (block editor UI, classic screen, Quick/Bulk Edit UI);
+  - XML-RPC and WP-CLI binaries;
+  - application-password REST over HTTP;
+  - multisite;
+  - minimum WordPress version, MySQL 8 and other PHP versions.
+
+  The WordPress core PHPUnit library still needs a disposable database. It is not used, by owner decision; CI's ephemeral MySQL is the option if it is wanted later.

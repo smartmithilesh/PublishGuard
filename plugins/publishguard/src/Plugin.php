@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace PublishGuard;
 
 use PublishGuard\Admin\SettingsPage;
+use PublishGuard\Publishing\Enforcer;
+use PublishGuard\Publishing\Notices;
 use PublishGuard\Settings\SettingsRepository;
 
 defined( 'ABSPATH' ) || exit;
@@ -37,11 +39,16 @@ final class Plugin {
 		}
 		self::$booted = true;
 
+		// Save paths run in every context (REST, admin, cron, CLI). These hooks
+		// only act on publish/future saves and print nothing on the front end.
+		Enforcer::register();
+
 		if ( ! is_admin() ) {
 			return;
 		}
 
 		add_action( 'admin_init', array( Lifecycle::class, 'maybe_upgrade' ) );
+		add_action( 'admin_notices', array( Notices::class, 'render' ) );
 
 		( new SettingsPage( new SettingsRepository() ) )->register();
 	}

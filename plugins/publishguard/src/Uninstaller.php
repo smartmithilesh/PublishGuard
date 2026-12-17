@@ -68,6 +68,7 @@ final class Uninstaller {
 
 		delete_option( SettingsRepository::OPTION );
 		delete_option( Lifecycle::VERSION_OPTION );
+		delete_post_meta_by_key( \PublishGuard\Publishing\Notices::META_KEY );
 
 		return true;
 	}

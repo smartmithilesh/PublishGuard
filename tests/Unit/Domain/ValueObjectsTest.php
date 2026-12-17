@@ -78,6 +78,7 @@ final class ValueObjectsTest extends TestCase {
 		$this->assertTrue( $context->supports( 'thumbnail' ) );
 		$this->assertFalse( $context->supports( 'excerpt' ) );
 		$this->assertSame( array( 3, 5 ), $context->terms_for( 'category' )->value );
+		$this->assertSame( array( 4, 'new tag' ), Fixtures::context( array( 'terms' => array( 'post_tag' => Field::proposed( array( 4, 'new tag' ) ) ) ) )->terms_for( 'post_tag' )->value, 'New term names are allowed.' );
 		$this->assertFalse( $context->terms_for( 'post_tag' )->is_known(), 'An unresolved taxonomy is unknown, not empty.' );
 		$this->assertSame( $facts, $context->attachment( 12 ) );
 		$this->assertNull( $context->attachment( 13 ) );
@@ -129,6 +130,8 @@ final class ValueObjectsTest extends TestCase {
 			'negative featured image'   => array( array( 'featured_image_id' => Field::stored( -3 ) ) ),
 			'terms not a list'          => array( array( 'terms' => array( 'category' => Field::proposed( array( 'a' => 1 ) ) ) ) ),
 			'term ID zero'              => array( array( 'terms' => array( 'category' => Field::proposed( array( 0 ) ) ) ) ),
+			'term name empty'           => array( array( 'terms' => array( 'post_tag' => Field::proposed( array( ' ' ) ) ) ) ),
+			'term not scalar'           => array( array( 'terms' => array( 'post_tag' => Field::proposed( array( 1.5 ) ) ) ) ),
 			'terms not a field'         => array( array( 'terms' => array( 'category' => array( 1 ) ) ) ),
 			'supports not a list'       => array( array( 'supports' => array( 'title' => true ) ) ),
 			'attachment key mismatch'   => array( array( 'attachments' => array( 5 => new AttachmentFacts( 6, Availability::LOCAL ) ) ) ),

@@ -1,6 +1,6 @@
 # PublishGuard — development repository
 
-A development repository and implementation brief, not a finished or installable commercial product. Sprint 1 (foundation: bootstrap, settings, lifecycle), sprint 2 (validation engine, docs/EXTENDING.md) sprint 3 (image rules R01–R05) and sprint 4 (content rules R06–R10) are implemented. Enforcement on publishing paths, editor integration, Pro, commerce and WordPress integration tests are delivered in later sprints.
+A development repository and implementation brief, not a finished or installable commercial product. Sprint 1 (foundation: bootstrap, settings, lifecycle), sprint 2 (validation engine, docs/EXTENDING.md) sprint 3 (image rules R01–R05) sprint 4 (content rules R06–R10) and sprint 5 (enforcement on REST, classic/core and scheduled save paths, docs/ENFORCEMENT.md) are implemented. The settings editing UI, editor preview, Pro and commerce are delivered in later sprints.
 
 ## Local environment: existing XAMPP WordPress (Linux Mint)
 
@@ -35,6 +35,7 @@ scripts/xampp-php composer smoke
 scripts/xampp-php composer smoke:lifecycle # optional: deactivate/activate/uninstall cycle, restores state
 scripts/xampp-php composer smoke:media     # optional: image rule scenarios, no DB writes, HTTP blocked
 scripts/xampp-php composer smoke:content   # optional: content rule scenarios, read-only, HTTP blocked
+scripts/xampp-php composer smoke:publishing # optional: real saves on every save path, rolled back
 ```
 
 | Command | What it does | Writes to WordPress? |
@@ -46,13 +47,14 @@ scripts/xampp-php composer smoke:content   # optional: content rule scenarios, r
 | `scripts/xampp-php composer smoke` | Loads the real WordPress and checks the installed plugin | no |
 | `scripts/xampp-php composer smoke:media` | Engine checks plus image-rule scenarios through real core attachment APIs; works with PublishGuard inactive (classes only) | Nothing: attachments live in the in-process object cache, files in a temporary directory that is removed; asserts zero DB writes and zero HTTP |
 | `scripts/xampp-php composer smoke:content` | Engine checks plus content-rule scenarios using the site's real post type features, taxonomies, default category and users; works with PublishGuard inactive | Nothing: read-only; asserts zero DB writes, zero HTTP and that no content filter or shortcode runs |
+| `scripts/xampp-php composer smoke:publishing` | Real saves through REST, classic `edit_post()`, `wp_insert_post`/`wp_update_post`, the scheduled-publish hook and autosave; requires all tables InnoDB | Nothing kept: one transaction, always rolled back; statements that would commit are blocked; HTTP and mail blocked. AUTO_INCREMENT counters advance (IDs skipped) |
 | `scripts/xampp-php composer smoke:lifecycle` | Also deactivates, activates and uninstalls PublishGuard, then restores its original state | PublishGuard's own options and active state, restored afterwards |
 
 ### Rules for using the existing install
 - Only `wp-content/plugins/publishguard` and PublishGuard's own options (`publishguard_settings`, `publishguard_version`) may change. WordPress core, themes, other plugins and existing content are off limits.
 - The plugin is a copy, not a symlink: WordPress' Plugins > Delete on a symlinked plugin deletes through the link and would wipe this repository's source. Delete still removes the copy only, so re-sync afterwards.
 - This repository sits inside the XAMPP web root (reachable as http://testphp.local/PublishGuard-Starter-Kit/). The root `.htaccess` denies all HTTP access so `vendor/` and any `.env` are never served. Moving the repository outside `htdocs` would be cleaner.
-- The full WordPress integration suite needs a disposable database that the test library wipes. It must never point at the site's database. See docs/TEST_PLAN.md; it is not set up yet and needs owner approval (sprint 5).
+- No disposable database is used (owner decision, sprint 5). Save-path tests run on this site inside a rolled-back transaction (`smoke:publishing`). The WordPress core PHPUnit library, which wipes its database, is not used; see docs/TEST_PLAN.md.
 
 ### Optional: Docker
 `compose.yaml` and `.env.example` remain from the original kit as an alternative isolated environment. They are not used in the XAMPP setup and nothing here depends on them.

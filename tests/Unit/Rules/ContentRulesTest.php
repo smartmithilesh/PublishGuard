@@ -263,6 +263,11 @@ final class ContentRulesTest extends TestCase {
 		$duplicates = self::post( array( 'terms' => array( 'post_tag' => Field::proposed( array( 20, 20 ) ) ) ) );
 		self::assert_result( self::evaluate( $tags, $duplicates, array( 'min_count' => 2 ) ), Outcome::FAIL, 'tags_required.too_few' );
 
+		// Names of tags the same request creates count like existing term IDs.
+		$new_names = self::post( array( 'terms' => array( 'post_tag' => Field::proposed( array( 20, 'launch notes', 'launch notes' ) ) ) ) );
+		self::assert_result( self::evaluate( $tags, $new_names, array( 'min_count' => 2 ) ), Outcome::PASS, 'tags_required.ok' );
+		self::assert_result( self::evaluate( $tags, $new_names, array( 'min_count' => 3 ) ), Outcome::FAIL, 'tags_required.too_few' );
+
 		$page = self::post(
 			array(
 				'post_type'           => 'page',
