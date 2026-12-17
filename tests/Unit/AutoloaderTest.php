@@ -64,7 +64,7 @@ final class AutoloaderTest extends TestCase {
 			$relative   = substr( $file->getPathname(), strlen( $src ) + 1, -4 );
 			$class_name = 'PublishGuard\\' . str_replace( '/', '\\', $relative );
 
-			$this->assertTrue( class_exists( $class_name ), "{$class_name} is not autoloadable from {$relative}.php" );
+			$this->assertTrue( class_exists( $class_name ) || interface_exists( $class_name ) || trait_exists( $class_name ), "{$class_name} is not autoloadable from {$relative}.php" );
 			++$count;
 		}
 

@@ -15,3 +15,15 @@ require dirname( __DIR__ ) . '/vendor/autoload.php';
 require dirname( __DIR__ ) . '/plugins/publishguard/src/Autoloader.php';
 
 \PublishGuard\Autoloader::register( 'PublishGuard\\', dirname( __DIR__ ) . '/plugins/publishguard/src' );
+
+// The engine translates its own messages with __(). Unit tests run without
+// WordPress, so return the source string unchanged.
+if ( ! function_exists( '__' ) ) {
+	function __( string $text, string $domain = 'default' ): string { // phpcs:ignore -- test shim.
+		unset( $domain );
+		return $text;
+	}
+}
+
+require __DIR__ . '/Unit/Support/FakeRule.php';
+require __DIR__ . '/Unit/Support/Fixtures.php';

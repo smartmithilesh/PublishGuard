@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 namespace PublishGuard\Settings;
 
+use PublishGuard\Domain\Identifier;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -387,7 +389,7 @@ final class SettingsSchema {
 	 * @return bool
 	 */
 	private static function is_identifier( string $value ): bool {
-		return 1 === preg_match( '/^[a-z][a-z0-9_]{0,63}$/', $value );
+		return Identifier::is_key( $value );
 	}
 
 	/**

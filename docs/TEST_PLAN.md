@@ -38,7 +38,9 @@ Release gate: tests T01–T15 for advertised supported paths, T17–T24 as relev
 | Lint | `scripts/xampp-php composer lint` | `php -l` with XAMPP PHP 8.4.21 | sprint 1 |
 | Standards | `scripts/xampp-php composer standards` | WPCS 3 on plugin sources | sprint 1 |
 | Unit | `scripts/xampp-php composer test` | Pure PHP: settings schema, autoloader, header/readme consistency | sprint 1 |
+| Unit: engine | same | Validator gating and action/outcome/unknown-policy matrix, global modes, mixed results, failure containment, caching, redaction; registry; parameters; value objects; stable contract values (`ContractsTest`) | sprint 2 |
 | Smoke | `scripts/xampp-php composer smoke` | Real local WP, read-only: installed copy = source, bootstrap, no front-end hooks, settings validity, settings screen capability/render, no PHP errors from plugin files | sprint 1 |
+| Engine smoke | part of `composer smoke` | Hooks fire in real WordPress (registration, context extras, decision summary once and redacted, invalid filter ignored); settings supplied in memory via `pre_option_`; asserts zero DB writes | sprint 2 |
 | Lifecycle smoke (T01) | `scripts/xampp-php composer smoke:lifecycle` | Deactivate preserves data, activation stores disabled defaults with no output, idempotent reactivation, uninstall keeps data without opt-in and deletes only with opt-in; restores original state | sprint 1 |
 | Integration | not yet | WordPress core test library + disposable DB | sprint 5 |
 

@@ -59,6 +59,7 @@ final class PublishGuardSmokeRunner {
 			$this->check_front_end_footprint();
 			$this->check_settings();
 			$this->check_settings_page();
+			$this->check_engine();
 		}
 
 		if ( $lifecycle ) {
@@ -199,6 +200,140 @@ final class PublishGuardSmokeRunner {
 		$this->ok( 1 === count( $links ) && str_contains( $links[0], 'options-general.php?page=publishguard' ), 'Plugins screen gets a Settings link' );
 
 		wp_set_current_user( 0 );
+	}
+
+	/**
+	 * The engine's hooks work inside WordPress, and validation writes nothing.
+	 *
+	 * Settings are supplied in memory through pre_option_, so the stored option
+	 * is never read or changed. Rules are anonymous test classes.
+	 */
+	private function check_engine(): void {
+		$writes  = array();
+		$capture = static function ( string $query ) use ( &$writes ): string {
+			if ( preg_match( '/^\s*(INSERT|UPDATE|DELETE|REPLACE|ALTER|CREATE|DROP|TRUNCATE)\b/i', $query ) ) {
+				$writes[] = $query;
+			}
+			return $query;
+		};
+		add_filter( 'query', $capture );
+
+		$settings = static fn (): array => array(
+			'schema_version'        => 1,
+			'enabled_post_types'    => array( 'post' ),
+			'global_mode'           => 'normal',
+			'unknown_policy'        => 'warn',
+			'uninstall_delete_data' => false,
+			'rules'                 => array(
+				'smoke_block_rule' => array(
+					'action'     => 'block',
+					'parameters' => array(),
+				),
+				'smoke_warn_rule'  => array(
+					'action'     => 'warn',
+					'parameters' => array(),
+				),
+			),
+		);
+		add_filter( 'pre_option_' . self::SETTINGS_OPTION, $settings );
+
+		$saw_extra = false;
+		$make_rule = static function ( string $id, bool $passes ) use ( &$saw_extra ): \PublishGuard\Domain\RuleInterface {
+			return new class( $id, $passes, $saw_extra ) implements \PublishGuard\Domain\RuleInterface {
+				public function __construct( private string $rule_id, private bool $passes, private bool &$saw_extra ) {}
+				public function id(): string {
+					return $this->rule_id;
+				}
+				public function label(): string {
+					return 'Smoke rule';
+				}
+				public function parameters(): array {
+					return array();
+				}
+				public function evaluate( \PublishGuard\Domain\ValidationContext $context, array $parameters ): \PublishGuard\Domain\RuleResult {
+					$this->saw_extra = $this->saw_extra || true === $context->extra( 'smoke.flag' )->value;
+					return $this->passes
+						? \PublishGuard\Domain\RuleResult::pass( $this->rule_id, $this->rule_id . '.ok' )
+						: \PublishGuard\Domain\RuleResult::fail( $this->rule_id, $this->rule_id . '.failed', 'Smoke failure.' );
+				}
+			};
+		};
+
+		$registered = array();
+		$register   = static function ( \PublishGuard\Domain\RuleRegistry $registry ) use ( &$registered, $make_rule ): void {
+			$registered[] = $registry->register( $make_rule( 'smoke_block_rule', false ) );
+			$registered[] = $registry->register( $make_rule( 'smoke_block_rule', true ) );
+			$registered[] = $registry->register( $make_rule( 'smoke_warn_rule', false ) );
+		};
+		add_action( 'publishguard_register_rules', $register );
+
+		$add_extra = static fn ( $context ) => $context->with_extra( 'smoke.flag', \PublishGuard\Domain\Field::stored( true ) );
+		add_filter( 'publishguard_validation_context', $add_extra );
+
+		$summaries = array();
+		$record    = static function ( array $summary ) use ( &$summaries ): void {
+			$summaries[] = $summary;
+		};
+		add_action( 'publishguard_decision_recorded', $record );
+
+		$wrong       = 0;
+		$count_wrong = static function ( string $function_name ) use ( &$wrong ): void {
+			if ( 'publishguard_validation_context' === $function_name ) {
+				++$wrong;
+			}
+		};
+		add_action( 'doing_it_wrong_run', $count_wrong );
+
+		try {
+			\PublishGuard\Engine::reset();
+			$registry = \PublishGuard\Engine::registry();
+			$this->ok(
+				array( true, false, true ) === $registered && $registry->is_locked() && array( 'smoke_block_rule', 'smoke_warn_rule' ) === $registry->ids(),
+				'engine: publishguard_register_rules fires once, duplicate ID rejected, registry locked'
+			);
+
+			$context  = new \PublishGuard\Domain\ValidationContext(
+				post_type: 'post',
+				previous_status: 'draft',
+				requested_status: 'publish',
+				source: \PublishGuard\Domain\Source::PREVIEW,
+				correlation_id: 'smoke-' . bin2hex( random_bytes( 6 ) ),
+				title: \PublishGuard\Domain\Field::proposed( 'Smoke secret title' ),
+			);
+			$decision = \PublishGuard\Engine::validate( $context );
+			$ids      = static fn ( array $results ): array => array_map( static fn ( $result ) => $result->rule_id, $results );
+
+			$this->ok(
+				! $decision->allow && array( 'smoke_block_rule' ) === $ids( $decision->blockers ) && array( 'smoke_warn_rule' ) === $ids( $decision->warnings ),
+				'engine: blocking rule blocks, warning rule warns'
+			);
+			$this->ok( $saw_extra, 'engine: publishguard_validation_context extras reach rules' );
+
+			\PublishGuard\Engine::validate( $context );
+			$this->ok( 1 === count( $summaries ), 'engine: publishguard_decision_recorded fires once per decision (cached repeat not re-announced)' );
+			$this->ok(
+				isset( $summaries[0]['allow'] ) && false === $summaries[0]['allow'] && ! str_contains( (string) wp_json_encode( $summaries ), 'Smoke secret' ),
+				'engine: decision summary is redacted'
+			);
+
+			$break = static fn () => 'not a context';
+			add_filter( 'publishguard_validation_context', $break, 20 );
+			$still = \PublishGuard\Engine::validate( $context->with_extra( 'smoke.other', \PublishGuard\Domain\Field::stored( 1 ) ) );
+			remove_filter( 'publishguard_validation_context', $break, 20 );
+			$this->ok( ! $still->allow && 1 === $wrong, 'engine: invalid context filter result is ignored and reported with _doing_it_wrong' );
+		} catch ( Throwable $throwable ) {
+			$this->ok( false, 'engine checks completed without exceptions', get_class( $throwable ) . ': ' . $throwable->getMessage() );
+		} finally {
+			remove_filter( 'query', $capture );
+			remove_filter( 'pre_option_' . self::SETTINGS_OPTION, $settings );
+			remove_action( 'publishguard_register_rules', $register );
+			remove_filter( 'publishguard_validation_context', $add_extra );
+			remove_action( 'publishguard_decision_recorded', $record );
+			remove_action( 'doing_it_wrong_run', $count_wrong );
+			\PublishGuard\Engine::reset();
+		}
+
+		$this->ok( array() === $writes, 'engine: no database writes during validation', implode( "\n", $writes ) );
 	}
 
 	/**

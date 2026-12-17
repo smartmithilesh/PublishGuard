@@ -1,6 +1,6 @@
 # PublishGuard — development repository
 
-A development repository and implementation brief, not a finished or installable commercial product. Sprint 1 (foundation) is implemented: bootstrap, settings storage and lifecycle. Publishing rules, editor integration, Pro, commerce and WordPress integration tests are delivered in later sprints.
+A development repository and implementation brief, not a finished or installable commercial product. Sprint 1 (foundation: bootstrap, settings, lifecycle) and sprint 2 (validation engine, docs/EXTENDING.md) are implemented. Rules, enforcement on publishing paths, editor integration, Pro, commerce and WordPress integration tests are delivered in later sprints.
 
 ## Local environment: existing XAMPP WordPress (Linux Mint)
 
@@ -55,7 +55,7 @@ scripts/xampp-php composer smoke:lifecycle # optional: deactivate/activate/unins
 
 ## Repository map
 - AGENTS.md — repository-wide agent instructions.
-- docs/ — product, architecture, roadmap, tracker, security, test plan, release checklist, decisions, environment, market validation, budget and references.
+- docs/ — product, architecture, extension contract (EXTENDING), roadmap, tracker, security, test plan, release checklist, decisions, environment, market validation, budget and references.
 - sprints/ — 12 sequential implementation prompts + review prompt.
 - plugins/publishguard/ — Free plugin (foundation only; not a release).
 - plugins/publishguard-pro/ and platform/ — reserved directories, no commercial software yet.
