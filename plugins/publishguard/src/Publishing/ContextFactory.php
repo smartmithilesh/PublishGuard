@@ -76,8 +76,9 @@ final class ContextFactory {
 	 * @param \stdClass        $prepared  Prepared post from prepare_item_for_database().
 	 * @param \WP_REST_Request $request   Request.
 	 * @param string           $post_type Post type of the controller.
+	 * @param Source           $source    Source to report (preview requests reuse this path).
 	 */
-	public function from_rest( \stdClass $prepared, \WP_REST_Request $request, string $post_type ): ValidationContext {
+	public function from_rest( \stdClass $prepared, \WP_REST_Request $request, string $post_type, Source $source = Source::REST ): ValidationContext {
 		$post_id  = isset( $prepared->ID ) ? (int) $prepared->ID : 0;
 		$existing = $post_id > 0 ? get_post( $post_id ) : null;
 		$existing = $existing instanceof \WP_Post ? $existing : null;
@@ -123,15 +124,16 @@ final class ContextFactory {
 			}
 		}
 
-		// A new post saved without categories gets the default category from
-		// wp_insert_post(); an explicit list (even empty) replaces it afterwards.
-		$default_category = null === $existing && ! $explicit_cats ? $this->facts->default_category_id( $post_type ) : 0;
+		// The default category is always identified (the rule does not count it).
+		// An empty list gets it from wp_insert_post(), unless the request sent an
+		// explicit list, which the REST terms handler applies afterwards.
+		$default_category = $this->facts->default_category_id( $post_type );
 
 		return $this->build(
 			$post_type,
 			$previous,
 			$requested,
-			Source::REST,
+			$source,
 			$existing ? $existing->ID : null,
 			array(
 				'title'     => $field( 'post_title' ),
@@ -141,6 +143,7 @@ final class ContextFactory {
 				'featured'  => $featured,
 				'terms'     => $terms,
 				'default'   => $default_category,
+				'implicit'  => ! $explicit_cats,
 			)
 		);
 	}
@@ -171,8 +174,9 @@ final class ContextFactory {
 
 		$terms            = array();
 		$default_category = $this->facts->default_category_id( $post_type );
+		$implicit         = true;
 		foreach ( $this->facts->taxonomies( $post_type ) as $taxonomy ) {
-			$terms[ $taxonomy ] = $this->insert_terms( $taxonomy, $postarr, $update ? $post_id : 0, $default_category );
+			$terms[ $taxonomy ] = $this->insert_terms( $taxonomy, $postarr, $update ? $post_id : 0, $implicit );
 		}
 
 		return $this->build(
@@ -189,6 +193,7 @@ final class ContextFactory {
 				'featured'  => $featured,
 				'terms'     => $terms,
 				'default'   => $default_category,
+				'implicit'  => $implicit,
 			)
 		);
 	}
@@ -274,6 +279,7 @@ final class ContextFactory {
 			supports: $supports,
 			attachments: $attachments,
 			default_category_id: (int) $fields['default'],
+			default_category_implicit: (bool) ( $fields['implicit'] ?? true ),
 			users: $users,
 		);
 	}
@@ -284,9 +290,9 @@ final class ContextFactory {
 	 * @param string               $taxonomy         Taxonomy.
 	 * @param array<string, mixed> $postarr          Unslashed arguments.
 	 * @param int                  $post_id          Post ID, 0 when new.
-	 * @param int                  $default_category Default category ID; set to 0 when an explicit category list replaces it.
+	 * @param bool                 $implicit         Set to false when an explicit category list replaces the default.
 	 */
-	private function insert_terms( string $taxonomy, array $postarr, int $post_id, int &$default_category ): Field {
+	private function insert_terms( string $taxonomy, array $postarr, int $post_id, bool &$implicit ): Field {
 		$tax_object = get_taxonomy( $taxonomy );
 		$can_assign = $tax_object instanceof \WP_Taxonomy && current_user_can( $tax_object->cap->assign_terms );
 		$tax_input  = $postarr['tax_input'][ $taxonomy ] ?? null;
@@ -294,7 +300,7 @@ final class ContextFactory {
 		// tax_input is applied last and only when the user may assign terms.
 		if ( null !== $tax_input && $can_assign ) {
 			if ( 'category' === $taxonomy ) {
-				$default_category = 0; // An explicit list replaces the default.
+				$implicit = false; // An explicit list replaces the default, even an empty one.
 			}
 			return Field::proposed( self::term_list( is_array( $tax_input ) ? $tax_input : self::split_names( (string) $tax_input ), $taxonomy ) );
 		}

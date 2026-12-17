@@ -55,14 +55,15 @@ final class CategoriesRule extends TermCountCheck {
 	}
 
 	/**
-	 * WordPress stores the default category when none is selected.
+	 * WordPress stores the default category when none is selected, unless
+	 * the save explicitly clears the categories.
 	 *
 	 * @param ValidationContext $context Context.
 	 * @param int[]             $ids     Selected term IDs.
 	 * @return int[]
 	 */
 	protected function effective_terms( ValidationContext $context, array $ids ): array {
-		return array() === $ids && $context->default_category_id > 0 ? array( $context->default_category_id ) : $ids;
+		return array() === $ids && $context->default_category_id > 0 && $context->default_category_implicit ? array( $context->default_category_id ) : $ids;
 	}
 
 	/**

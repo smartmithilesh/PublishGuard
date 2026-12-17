@@ -242,6 +242,26 @@ final class ContentRulesTest extends TestCase {
 		$this->assertSame( 'Choose at least 1 category.', $no_default->message );
 	}
 
+	public function test_r08_explicit_category_clear_gets_no_implicit_default(): void {
+		// REST `categories: []` leaves the post with no category at all, so even
+		// a configuration that counts the default category must fail.
+		$cleared = self::post(
+			array(
+				'terms'                     => array( 'category' => Field::proposed( array() ) ),
+				'default_category_implicit' => false,
+			)
+		);
+		self::assert_result( self::evaluate( new CategoriesRule(), $cleared, array( 'count_default_category' => true ) ), Outcome::FAIL, 'categories_required.too_few' );
+
+		// An ordinary empty selection gets the default category from WordPress.
+		$implicit = self::post( array( 'terms' => array( 'category' => Field::proposed( array() ) ) ) );
+		self::assert_result( self::evaluate( new CategoriesRule(), $implicit, array( 'count_default_category' => true ) ), Outcome::PASS, 'categories_required.ok' );
+
+		// A saved post whose only category is the default: identified, not counted.
+		$saved_default = self::post( array( 'terms' => array( 'category' => Field::stored( array( self::UNCATEGORIZED ) ) ) ) );
+		self::assert_result( self::evaluate( new CategoriesRule(), $saved_default ), Outcome::FAIL, 'categories_required.too_few' );
+	}
+
 	public function test_r08_explicit_empty_terms_are_not_replaced_by_saved_terms(): void {
 		// The adapter reports the request's explicit clear as proposed []; the
 		// rule must count that, whatever was saved before.

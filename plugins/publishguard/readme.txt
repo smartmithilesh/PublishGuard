@@ -2,7 +2,7 @@
 Tags: editorial, publishing, featured image
 Requires at least: 6.7
 Requires PHP: 8.2
-Stable tag: 0.6.0
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,14 @@ by default. Administrators choose post types, a global mode, what happens when
 a check cannot be evaluated, and Disabled, Warn or Block with its limits for
 each rule under Settings > PublishGuard.
 
+While writing, the block editor shows a PublishGuard checklist in the
+document sidebar and in the pre-publish panel. It checks the unsaved title,
+content, excerpt, featured image, author, categories and tags a moment after
+typing stops, and says in words what will block or warn. The classic editor
+shows the same checklist for the last saved version in a "PublishGuard
+checks" box. The checklist is advice; the check on Publish is final. Saving
+a draft is never blocked.
+
 Image checks read only WordPress attachment data and, when the original file
 is inside the uploads directory on this server, its size and content type.
 Files are never modified, compressed or fetched over the network.
@@ -37,7 +45,11 @@ Content checks read the saved markup only: shortcodes are not run, blocks are
 not rendered and no content filters are applied. Word counts are approximate
 for languages written without spaces (see the FAQ).
 
-The plugin makes no external network requests and loads nothing on the site front end.
+The plugin makes no external network requests and loads nothing on the site
+front end. Its only script loads in the block editor for enabled post types.
+The script's source is in assets/src in the plugin; the built file in
+assets/build is made with @wordpress/scripts (npm run build in the
+development repository).
 
 == Frequently Asked Questions ==
 = What happens to my settings when I deactivate or delete the plugin? =
@@ -61,6 +73,13 @@ without spaces, is undercounted. Text produced by shortcodes or dynamic blocks
 is not counted. Numbers count as words; punctuation and emoji do not.
 
 == Changelog ==
+= 0.7.0 =
+* Editor checklist: block editor sidebar and pre-publish panel checking the
+  unsaved post, and a checklist box in the classic editor. Text, not colour,
+  says what blocks or warns.
+* Fix: an existing post with only the default category no longer passes the
+  categories rule when the default category does not count.
+
 = 0.6.0 =
 * Settings screen: post types, global mode, unknown-fact policy, per-rule
   action and limits with units, data removal on uninstall, reset with

@@ -72,6 +72,11 @@ add_filter( 'publishguard_enforce', function ( bool $enforce, \PublishGuard\Doma
 ```
 Return exactly `true` to enforce this save. Anything else skips validation for this save only, so no decision is recorded and no notice is stored. It is meant for trusted importers that validate in their own way. Keep the condition narrow: returning `false` broadly turns PublishGuard off.
 
+## Editor preview (0.7.0)
+`POST publishguard/v1/preview` builds a context with `Source::PREVIEW` from the editor's unsaved fields and the saved post (see docs/ENFORCEMENT.md for parameters). Rules need no changes: they receive the same `ValidationContext` as on a REST save. Preview decisions fire `publishguard_decision_recorded` with `source` = `preview`; filter on it if you only care about real saves. Checklist labels come from each rule's `label()`.
+
+`ValidationContext::$default_category_implicit` (0.7.0, default `true`) is `false` when the request set categories explicitly, so the default category is not added on top of an explicit choice or clear.
+
 ## Cooperative programmatic callers (0.5.0)
 ```php
 $decision = \PublishGuard\Publishing\Api::check( array( 'ID' => $post_id, 'post_status' => 'publish' ) );

@@ -139,6 +139,7 @@ final class PublishGuardPublishingChecks {
 			$this->classic_scenarios();
 			$this->core_scenarios();
 			$this->scheduled_scenarios();
+			$this->editor_scenarios();
 			$this->autosave_scenarios();
 		} catch ( Throwable $throwable ) {
 			$ok( false, 'publishing: scenarios completed without exceptions', get_class( $throwable ) . ': ' . $throwable->getMessage() . ' @ ' . $throwable->getFile() . ':' . $throwable->getLine() );
@@ -222,6 +223,19 @@ final class PublishGuardPublishingChecks {
 			'REST update: explicit empty categories are validated as empty; post and its saved terms untouched',
 			wp_json_encode( $response->get_data()['data']['publishguard']['blockers'] ?? null )
 		);
+
+		// Regression (found in sprint 7): a saved draft whose only category is
+		// the default must not count it when published without sending categories.
+		$uncategorized = $this->insert( array( 'post_title' => 'Only default', 'post_status' => 'draft' ) );
+		$mark          = $this->mark();
+		$response      = $this->rest( 'POST', "/wp/v2/posts/{$uncategorized}", array( 'status' => 'publish' ) );
+		$ok(
+			422 === $response->get_status() && 'categories_required.too_few' === ( $response->get_data()['data']['publishguard']['blockers'][0]['code'] ?? '' ) && 'draft' === $this->status( $uncategorized ) && array() === $this->published_since( $mark ),
+			'REST update: a saved draft with only the default category is blocked (default not counted)',
+			wp_json_encode( $response->get_data() )
+		);
+		wp_update_post( array( 'ID' => $uncategorized, 'post_status' => 'publish' ) );
+		$ok( 'draft' === $this->status( $uncategorized ), 'wp_update_post: the same draft is kept as draft' );
 
 		$this->use_rules( array( 'featured_image' => 'block' ) );
 		$image    = $this->insert( array( 'post_title' => 'Image', 'post_status' => 'draft' ) );
@@ -451,6 +465,148 @@ final class PublishGuardPublishingChecks {
 
 		do_action( 'publish_future_post', $later );
 		$ok( 'future' === $this->status( $later ) && '' === get_post_meta( $later, Notices::META_KEY, true ), 'cron: an event that fires early is ignored, even for an invalid post (core reschedules)' );
+	}
+
+	/* ===== Editor preview route and editor integration (sprint 7) ===== */
+
+	private function editor_scenarios(): void {
+		$ok    = $this->ok;
+		$admin = get_current_user_id();
+		$this->use_rules( array( 'title_required' => 'block', 'categories_required' => 'block', 'tags_required' => 'warn' ) );
+
+		$draft = $this->insert( array( 'post_title' => '', 'post_content' => 'Saved body', 'post_status' => 'draft' ) );
+		$path  = '/publishguard/v1/preview';
+
+		$writes  = 0;
+		$capture = static function ( string $query ) use ( &$writes ): string {
+			if ( preg_match( '/^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/i', $query ) ) {
+				++$writes;
+			}
+			return $query;
+		};
+		$mark = $this->mark();
+		add_filter( 'query', $capture );
+		$bad  = $this->rest( 'POST', $path, array( 'post_id' => $draft ) );
+		$good = $this->rest(
+			'POST',
+			$path,
+			array(
+				'post_id' => $draft,
+				'title'   => 'Typed but not saved',
+				'terms'   => array( 'categories' => array( $this->real_category ) ),
+			)
+		);
+		remove_filter( 'query', $capture );
+
+		$bad_data  = $bad->get_data();
+		$good_data = $good->get_data();
+		$ok(
+			200 === $bad->get_status() && false === $bad_data['allow'] && 2 === $bad_data['counts']['block'] && 1 === $bad_data['counts']['warn']
+				&& array( 'categories_required', 'tags_required', 'title_required' ) === array_column( $bad_data['items'], 'rule' )
+				&& 'block' === $bad_data['items'][2]['status'] && 'Title is set' === $bad_data['items'][2]['label'],
+			'preview: saved state of a draft gives a checklist with blockers, warnings and labels',
+			wp_json_encode( $bad_data )
+		);
+		$ok(
+			200 === $good->get_status() && true === $good_data['allow'] && 0 === $good_data['counts']['block'] && 'pass' === $good_data['items'][2]['status'],
+			'preview: unsaved title and categories sent by the editor are what is checked',
+			wp_json_encode( $good_data )
+		);
+		$ok( 0 === $writes && '' === get_post_field( 'post_title', $draft ) && 'draft' === $this->status( $draft ) && array() === $this->published_since( $mark ), 'preview: no database writes, post unchanged, no publish event', "writes={$writes}" );
+
+		$published = $this->insert( array( 'post_title' => 'Live', 'post_status' => 'publish', 'post_category' => array( $this->real_category ) ) );
+		$live      = $this->rest( 'POST', $path, array( 'post_id' => $published, 'title' => '' ) );
+		$ok( 200 === $live->get_status() && false === $live->get_data()['applicable'] && array() === $live->get_data()['items'], 'preview: an already-published post is not checked' );
+
+		$unknown = $this->rest( 'POST', $path, array( 'post_id' => $draft, 'terms' => array( 'no_such_base' => array( 1 ) ) ) );
+		$invalid = $this->rest( 'POST', $path, array( 'post_id' => 0 ) );
+		$typed   = $this->rest( 'POST', $path, array( 'post_id' => $draft, 'terms' => array( 'categories' => array( 'x' ) ) ) );
+		$ok( 400 === $unknown->get_status() && 400 === $invalid->get_status() && 400 === $typed->get_status(), 'preview: unknown taxonomy, invalid post ID and non-integer terms are rejected (400)' );
+
+		wp_set_current_user( 0 );
+		$anonymous = $this->rest( 'POST', $path, array( 'post_id' => $draft ) );
+		$roles     = array();
+		foreach ( array( 'subscriber', 'contributor', 'author' ) as $role ) {
+			$user = wp_insert_user(
+				array(
+					'user_login' => 'pg_preview_' . $role,
+					'user_pass'  => wp_generate_password( 24 ),
+					'user_email' => 'pg_preview_' . $role . '@example.invalid',
+					'role'       => $role,
+				)
+			);
+			wp_set_current_user( (int) $user );
+			$other_user     = (int) $user;
+			$roles[ $role ] = $this->rest( 'POST', $path, array( 'post_id' => $draft ) )->get_status();
+			$missing        = $this->rest( 'POST', $path, array( 'post_id' => 999999999 ) )->get_status();
+		}
+		wp_set_current_user( $admin );
+		$ok(
+			401 === $anonymous->get_status() && array( 403, 403, 403 ) === array_values( $roles ) && 403 === $missing,
+			'preview: anonymous 401; subscriber, contributor and author on another user\'s post 403; a missing post looks the same as a forbidden one',
+			wp_json_encode( array( $anonymous->get_status(), $roles, $missing ) )
+		);
+
+		// Block editor script only on enabled post edit screens.
+		global $wp_scripts;
+		$enqueued = function ( string $screen, string $type ): bool {
+			wp_dequeue_script( \PublishGuard\Admin\EditorIntegration::HANDLE );
+			wp_deregister_script( \PublishGuard\Admin\EditorIntegration::HANDLE );
+			set_current_screen( $screen );
+			get_current_screen()->post_type = $type;
+			\PublishGuard\Admin\EditorIntegration::enqueue();
+			return wp_script_is( \PublishGuard\Admin\EditorIntegration::HANDLE, 'enqueued' );
+		};
+		$on_post = $enqueued( 'post', 'post' );
+		$deps    = $on_post ? $wp_scripts->registered[ \PublishGuard\Admin\EditorIntegration::HANDLE ]->deps : array();
+		$on_page = $enqueued( 'post', 'page' );
+		$on_list = $enqueued( 'edit-post', 'post' );
+		$this->use_rules( array( 'title_required' => 'block', 'categories_required' => 'block', 'tags_required' => 'warn' ), array( 'global_mode' => 'off' ) );
+		$on_off = $enqueued( 'post', 'post' );
+		$this->use_rules( array( 'title_required' => 'block', 'categories_required' => 'block', 'tags_required' => 'warn' ) );
+		wp_dequeue_script( \PublishGuard\Admin\EditorIntegration::HANDLE );
+		$ok(
+			$on_post && ! $on_page && ! $on_list && ! $on_off && in_array( 'wp-editor', $deps, true ) && in_array( 'wp-api-fetch', $deps, true ),
+			'editor script loads only on edit screens of enabled post types (not when the mode is Off), with WordPress dependencies from the build manifest',
+			wp_json_encode( array( $on_post, $on_page, $on_list, $on_off, $deps ) )
+		);
+
+		// Classic editor meta box: server-rendered, escaped, words not colours.
+		ob_start();
+		\PublishGuard\Admin\EditorIntegration::render_meta_box( get_post( $draft ) );
+		$box = (string) ob_get_clean();
+		ob_start();
+		\PublishGuard\Admin\EditorIntegration::render_meta_box( get_post( $published ) );
+		$box_live = (string) ob_get_clean();
+		$ok(
+			str_contains( $box, '2 problems will stop publishing.' ) && str_contains( $box, '<strong>Blocks publishing —</strong> Title is set: Add a title.' ) && str_contains( $box, '<strong>Warning —</strong>' )
+				&& str_contains( $box_live, 'already published' ) && ! str_contains( $box, '<script' ),
+			'classic meta box lists blockers and warnings in words for the saved draft; published posts get an explanation',
+			$box
+		);
+
+		// The meta box renders nothing for a user who cannot edit the post.
+		wp_set_current_user( $other_user );
+		ob_start();
+		\PublishGuard\Admin\EditorIntegration::render_meta_box( get_post( $draft ) );
+		$box_other = (string) ob_get_clean();
+		wp_set_current_user( $admin );
+		$ok( '' === $box_other, 'classic meta box shows nothing to a user who cannot edit the post', $box_other );
+
+		// A post type outside the REST API cannot be previewed through it.
+		register_post_type(
+			'pg_no_rest',
+			array(
+				'public'       => false,
+				'show_ui'      => true,
+				'show_in_rest' => false,
+			)
+		);
+		$hidden      = $this->insert( array( 'post_type' => 'pg_no_rest', 'post_title' => '', 'post_status' => 'draft' ) );
+		$hidden_resp = $this->rest( 'POST', $path, array( 'post_id' => $hidden ) );
+		unregister_post_type( 'pg_no_rest' );
+		$ok( 403 === $hidden_resp->get_status() && 'rest_forbidden' === $hidden_resp->get_data()['code'], 'preview: a post type not shown in REST is refused (403)', (string) $hidden_resp->get_status() );
+		set_current_screen( 'front' );
 	}
 
 	/* ===== Autosave (last: core defines DOING_AUTOSAVE for the rest of the process) ===== */

@@ -73,6 +73,10 @@ Notices are stored in the post meta key `_publishguard_notice`:
 
 The record holds at most 20 items. It is shown on the post edit screen to users who can edit the post. Warnings are shown only to the user who saved and are cleared once shown. A blocked notice is cleared when the post is published, and the meta key is removed on uninstall.
 
+## Editor preview (advisory, 0.7.0)
+
+`POST /wp-json/publishguard/v1/preview` checks the editor's unsaved state and writes nothing. The block editor calls it as the user edits; the classic editor's meta box checks the saved version on page load. A preview can be stale or differ from the final state; only the checks above decide whether a post is published. Parameters: `post_id` (required), `status` (`publish` or `future`), `title`, `content`, `excerpt`, `author`, `featured_media`, `terms` (`{ rest_base: [ids] }`). Response: `{ applicable, skip_reason, allow, policy_version, counts{block,warn,pass,skip}, items[ {rule, label, status, outcome, code, message, details} ] }`. Requires `edit_post` on the post, a post type shown in REST, and the REST nonce for cookie authentication.
+
 ## Programmatic API
 
 - `PublishGuard\Publishing\Api::check( array $postarr ): ValidationDecision`. It validates exactly what `wp_insert_post( $postarr )` would save, with `post_status` defaulting to `publish`, and writes nothing. An update merges the stored post the same way `wp_update_post()` does.
@@ -87,7 +91,7 @@ The record holds at most 20 items. It is shown on the post edit screen to users 
 | Custom REST controllers that do not call `rest_pre_insert_{type}` | No hook | They fall back to the core path if they use `wp_insert_post()` |
 | Quick Edit, Bulk Edit, XML-RPC, WP-CLI | They use the core path, which cannot return an error | The post is kept as a draft and the stored notice is shown on the edit screen. The list table or CLI output does not say why. |
 | Meta-based rules (SEO plugins) | No meta rule in Free | Pro adapters (sprint 8) |
-| Editor preview before saving | Sprint 7 | — |
+| Stored notices inside the block editor | The block editor does not render `admin_notices` | A post moved to draft by the core or cron fallback shows no stored notice in the block editor; the sidebar checklist shows the current problems instead |
 
 Core's autosave controller reuses `rest_pre_insert_{type}` but never checks its result for an error. If a WP_Error were returned, the autosave would be corrupted rather than refused, so PublishGuard skips `/autosaves` routes. The smoke suite checks this for a scheduled post.
 

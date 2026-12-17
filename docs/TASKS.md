@@ -51,6 +51,18 @@ Status notation: [ ] not started; [x] evidenced complete. Starter scaffold exist
     - multisite per-site settings not run;
     - typed input is lost after a rejected save (documented).
 - [ ] PG-010 Editor preview and notices; T23.
+  - 2026-12-17 (branch `feature/sprint-07`): preview route `publishguard/v1/preview`, `Publishing\Checklist`, block editor sidebar and pre-publish panel (`assets/src` → `assets/build`), classic meta box. Fixed the sprint 5 default-category bug on existing posts (`default_category_implicit`).
+    - Evidence with PHP 8.4.21, WordPress 7.2, MariaDB 10.4.32, Node 20.20.2, npm 10.8.2, Chromium 137.0.7151.103:
+      - `composer check` exit 0 (lint 88 files; WPCS clean; PHPUnit OK, 380 tests, 1332 assertions); `composer audit` no advisories.
+      - `smoke` 20/20, `smoke:media` 52/52, `smoke:content` 36/36, `smoke:publishing` 81/81, `smoke:admin` 53/53, `smoke:lifecycle` 33/33.
+      - `npm run lint:js` exit 0; `npm run test:js` 10/10; `npm run build` reproducible (identical output on rebuild); `npm audit --omit=dev` 0 vulnerabilities.
+      - `npm run test:e2e` 12/12 in a real browser on http://wordpress.local: classic checklist, blocked Publish shows "Not published" and "Post draft updated" and the content is kept, fixed post publishes; block editor sidebar, debounced unsaved-title check, keyboard "Check again", draft save allowed, pre-publish warning, Publish refused with the PublishGuard reason and the post stays a draft, fixed post publishes.
+      - After the browser test every option and user meta value was identical to before (row-level diff; only row IDs changed), no session left behind, the temporary must-use plugin and directory removed.
+      - 13/13 hand-made mutants of `PreviewController` and `EditorIntegration` killed (3 survived first; checks added for a non-REST post type, global mode Off and the meta box for a user who cannot edit the post).
+    - **Remaining**:
+      - screen reader run (NVDA/VoiceOver), RTL and mobile editor not tested; keyboard checked only for "Check again";
+      - stored notices from the core/cron fallback are still not shown inside the block editor (the sidebar checklist shows the current problems instead);
+      - `npm audit` lists moderate/high advisories in dev-only dependencies of `@wordpress/scripts` (not shipped).
 - [ ] PG-011 SEO adapter design and test fixtures; T16; Pro only.
 - [ ] PG-012 Security/performance/compatibility run; T14/T15/T22.
 - [ ] PG-013 Free packaging, directory submission checklist, review response.

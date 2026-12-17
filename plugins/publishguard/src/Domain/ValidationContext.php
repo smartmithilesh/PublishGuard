@@ -54,10 +54,16 @@ final readonly class ValidationContext {
 	 * @param string[]                    $supports         post_type_supports() features.
 	 * @param array<int, AttachmentFacts> $attachments      Facts keyed by attachment ID.
 	 * @param array<string, Field>        $extras           Integration facts keyed by dotted key.
-	 * @param int                         $default_category_id Category WordPress assigns when a post is saved
-	 *                                                      with none (post type `post` only); 0 when none applies.
+	 * @param int                         $default_category_id The site's default category: assigned when a post is saved
+	 *                                                      with none (see $default_category_implicit) and not counted by
+	 *                                                      the categories rule unless configured; 0 when none applies.
 	 * @param array<int, bool>            $users            Whether each listed user ID is a valid author on this site
 	 *                                                      (exists; on multisite, belongs to the site). Absent = unknown.
+	 * @param bool                        $default_category_implicit Whether WordPress will store the default category
+	 *                                                      when the category list is empty (true for ordinary saves).
+	 *                                                      False when the save explicitly clears the categories so
+	 *                                                      the post ends with none (REST `categories: []`,
+	 *                                                      `tax_input['category'] = []`). Added in 0.7.0.
 	 * @throws \InvalidArgumentException On invalid values.
 	 */
 	public function __construct(
@@ -79,6 +85,7 @@ final readonly class ValidationContext {
 		public array $extras = array(),
 		public int $default_category_id = 0,
 		public array $users = array(),
+		public bool $default_category_implicit = true,
 	) {
 		foreach ( array( $post_type, $previous_status, $requested_status ) as $key ) {
 			self::check( Identifier::is_wp_key( $key ), 'Post type and statuses must be WordPress keys.' );
@@ -239,6 +246,7 @@ final readonly class ValidationContext {
 			extras: $extras,
 			default_category_id: $this->default_category_id,
 			users: $this->users,
+			default_category_implicit: $this->default_category_implicit,
 		);
 	}
 

@@ -1,0 +1,20 @@
+{
+  "name": "publishguard",
+  "private": true,
+  "description": "Build tooling for the PublishGuard editor checklist (WordPress plugin). Source: plugins/publishguard/assets/src; output: plugins/publishguard/assets/build.",
+  "license": "GPL-2.0-or-later",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "wp-scripts build plugins/publishguard/assets/src/editor.js --output-path=plugins/publishguard/assets/build",
+    "start": "wp-scripts start plugins/publishguard/assets/src/editor.js --output-path=plugins/publishguard/assets/build",
+    "lint:js": "wp-scripts lint-js plugins/publishguard/assets/src tests/js",
+    "test:js": "wp-scripts test-unit-js --roots tests/js",
+    "test:e2e": "node tests/e2e/editor.e2e.mjs"
+  },
+  "devDependencies": {
+    "@wordpress/scripts": "35.0.0",
+    "playwright-core": "1.66.0"
+  }
+}
