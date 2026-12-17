@@ -102,3 +102,11 @@
 - **Browser test on the existing site** (no new database, owner decision): `tests/e2e/wp-helper.php` creates a one-hour session for the first administrator, a temporary category and a temporary must-use plugin that turns on the block editor only for requests carrying a random cookie. The Classic Editor plugin stays active for everyone else. `end` deletes the posts created after `begin`, the category, the must-use plugin (and its directory if it created it) and the session, and puts the administrator's user meta back exactly. The meta snapshot is taken before the session is created; an earlier draft took it after and left four one-hour test sessions, which were found by the row-level diff and removed.
 - **Dev-only npm advisories accepted**: `npm audit` reports issues in transitive dev dependencies of `@wordpress/scripts`; none ship (`npm audit --omit=dev`: 0). Revisit when upgrading the toolchain.
 - **Version 0.7.0**.
+
+## 2026-12-17 — Sprint 8 SEO adapters (owner: project owner; implemented by coding agent)
+- **Design only, no code**: the sprint allows a minimal adapter only if Pro is ready. Pro is sprint 11, so adapters, rules and settings wait for it. Nothing SEO-specific was added to Free.
+- **Research by reading the public ZIPs**, not by installing them: the owner's rule forbids unrelated plugins on the development site. Versions and hashes are recorded, and runtime behaviour is marked untested.
+- **Check only stored fields, never computed output**: vendor output APIs read the saved post, run filters and shortcodes, and change between versions. A template value counts as set, but its length is not evaluated.
+- **`fresh` flag**: in the block editor all three vendors save SEO fields outside the publish request by default. Facts are therefore fresh only at scheduled publication or when sent in the same request (Yoast REST meta); stale facts are NOT_EVALUATED. This keeps the promise of no false blocks and no false passes, at the cost of mostly warnings in the block editor.
+- **Single vendor**: with several SEO plugins active the answer is NOT_EVALUATED (`seo.multiple_vendors`) rather than a guess about which one wins.
+- **Free prerequisite deferred** to sprint 11 with the first consumer: pass the REST request (or `null`) to `publishguard_validation_context`.

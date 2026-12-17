@@ -50,6 +50,7 @@ Release gate: tests T01–T15 for advertised supported paths, T17–T24 as relev
 | JS unit | `npm run test:js` | Jest: payload from editor state (terms by REST base, featured image, author), reducer request sequencing (stale answers ignored), status words, summary text | sprint 7 |
 | JS lint / build | `npm run lint:js`, `npm run build` | `@wordpress/scripts` ESLint rules on `assets/src` and `tests/js`; build to `assets/build` | sprint 7 |
 | Browser (T05–T07, T23 partly) | `npm run test:e2e` | Real Chromium on http://wordpress.local, see below | sprint 7 |
+| SEO contract fixtures (T16 design) | `scripts/xampp-php composer test` | `tests/fixtures/seo/contract.json` (21 cases for Yoast 29.1, Rank Math 1.0.285, AIOSEO 5.0.6.2 and none/conflict/untested-version): shape, per-vendor coverage, reference normaliser. Runtime behaviour of the vendors **untested** (see docs/SEO_ADAPTERS.md) | sprint 8 |
 | Lifecycle smoke (T01) | `scripts/xampp-php composer smoke:lifecycle` | Deactivate preserves data, activation stores disabled defaults with no output, idempotent reactivation, uninstall keeps data without opt-in and deletes only with opt-in; restores original state | sprint 1 |
 | Save paths (T05–T12) | `scripts/xampp-php composer smoke:publishing` | Real saves through REST, classic `edit_post()`, `wp_insert_post`/`wp_update_post`, the `publish_future_post` cron hook and autosave on the existing site, inside one rolled-back transaction (see below) | sprint 5 |
 

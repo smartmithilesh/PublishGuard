@@ -64,6 +64,9 @@ Status notation: [ ] not started; [x] evidenced complete. Starter scaffold exist
       - stored notices from the core/cron fallback are still not shown inside the block editor (the sidebar checklist shows the current problems instead);
       - `npm audit` lists moderate/high advisories in dev-only dependencies of `@wordpress/scripts` (not shipped).
 - [ ] PG-011 SEO adapter design and test fixtures; T16; Pro only.
+  - 2026-12-17 (branch `feature/sprint-08`): design and fixtures only, by plan; Pro does not exist yet (sprint 11). docs/SEO_ADAPTERS.md covers versions read, storage, explicit/template/absent/unknown, save timing per editor, `fresh` flag, adapter interface, planned rules, Free prerequisite (request as second argument of `publishguard_validation_context`) and backlog. `tests/fixtures/seo/contract.json` holds 21 cases.
+    - Evidence: public ZIPs of Yoast SEO 29.1, Rank Math 1.0.285 and AIOSEO 5.0.6.2 read as source (hashes recorded); `composer check` exit 0 with `SeoAdapterContractTest` 23 tests; 4/4 wrong-fixture mutants killed.
+    - **Remaining (untested)**: no vendor installed or run; save-order findings not observed in a browser; premium editions not read. No adapter code by design.
 - [ ] PG-012 Security/performance/compatibility run; T14/T15/T22.
 - [ ] PG-013 Free packaging, directory submission checklist, review response.
 - [ ] PG-014 Pro dependency, profiles, declarative rules; T17.

@@ -1,0 +1,788 @@
+{
+ "schema": 1,
+ "researched": "2026-12-17",
+ "method": "Public plugin ZIPs from downloads.wordpress.org read as source; not installed on any site and not executed.",
+ "states": {
+  "explicit": "non-empty value typed by a person, no replacement variables",
+  "template": "non-empty value containing the vendor's replacement variables; the output text is computed by the vendor",
+  "absent": "empty or missing; the vendor computes a default from its settings, which PublishGuard does not evaluate",
+  "unknown": "the adapter cannot tell (no adapter, several vendors, untested version)"
+ },
+ "fresh": "true when the value is the one that will be live: read at scheduled publication, or sent in the same request. false when the editor may still be saving the vendor's fields in another request.",
+ "fields": [
+  "title",
+  "description",
+  "focus_keyword",
+  "noindex"
+ ],
+ "paths": [
+  "cron",
+  "rest",
+  "block_editor",
+  "classic"
+ ],
+ "vendors": {
+  "yoast": {
+   "name": "Yoast SEO",
+   "plugin_file": "wordpress-seo/wp-seo.php",
+   "version_read": "29.1",
+   "zip_sha256": "7fbb05fc35ff841f314d41d8e5b1d72e585036a31f8187891d0823e4c75cdc07",
+   "storage": {
+    "title": "_yoast_wpseo_title",
+    "description": "_yoast_wpseo_metadesc",
+    "focus_keyword": "_yoast_wpseo_focuskw",
+    "noindex": "_yoast_wpseo_meta-robots-noindex"
+   },
+   "noindex_values": {
+    "0": "absent",
+    "1": true,
+    "2": false
+   },
+   "template_pattern": "%%[a-z0-9_]+%%",
+   "computed_defaults": {
+    "title": "option wpseo_titles[title-{type}], default '%%title%% %%page%% %%sep%% %%sitename%%'",
+    "description": "option wpseo_titles[metadesc-{type}], default empty",
+    "noindex": "option wpseo_titles[noindex-{type}]"
+   },
+   "block_editor_save": "Hidden meta-box inputs posted after the core REST save (default). Only with filter wpseo_disable_metabox_in_block_editor = true are the fields REST post meta sent in the same request (editPost({meta})).",
+   "classic_editor_save": "Hidden form fields yoast_wpseo_* in the same POST, saved by Yoast after the post row is written.",
+   "rest_meta": "Registered as post meta with show_in_rest for REST-visible accessible types; advanced fields need extra capability."
+  },
+  "rankmath": {
+   "name": "Rank Math SEO",
+   "plugin_file": "seo-by-rank-math/rank-math.php",
+   "version_read": "1.0.285",
+   "zip_sha256": "ff732a4a30c3947122bbe83417573a5c48d39c26b6c627e46f955abba46dbbc4",
+   "storage": {
+    "title": "rank_math_title",
+    "description": "rank_math_description",
+    "focus_keyword": "rank_math_focus_keyword",
+    "noindex": "rank_math_robots"
+   },
+   "noindex_values": {
+    "array contains 'noindex'": true,
+    "array without 'noindex'": false,
+    "missing or empty": "absent"
+   },
+   "template_pattern": "%[a-z0-9_]+(\\([^)]*\\))?%",
+   "computed_defaults": {
+    "title": "option rank-math-options-titles[pt_{type}_title]",
+    "description": "option rank-math-options-titles[pt_{type}_description], default '%excerpt%'",
+    "noindex": "option rank-math-options-titles[pt_{type}_robots]"
+   },
+   "block_editor_save": "Separate POST rankmath/v1/updateMeta sent while the post saves (not ordered with it).",
+   "classic_editor_save": "CMB2 form fields in the same POST, saved by Rank Math after the post row is written.",
+   "rest_meta": "Not registered for the core posts route."
+  },
+  "aioseo": {
+   "name": "All in One SEO",
+   "plugin_file": "all-in-one-seo-pack/all_in_one_seo_pack.php",
+   "version_read": "5.0.6.2",
+   "zip_sha256": "9ffb73151e528576846796e71dc255e790dd9132aa17dd1c29ade0c6bc213a29",
+   "storage": {
+    "title": "{prefix}aioseo_posts.title (mirrored to _aioseo_title)",
+    "description": "{prefix}aioseo_posts.description (mirrored to _aioseo_description)",
+    "focus_keyword": "{prefix}aioseo_posts.focus_keyword (legacy: keyphrases JSON; mirrored to _aioseo_focus_keyword)",
+    "noindex": "{prefix}aioseo_posts.robots_default + robots_noindex"
+   },
+   "noindex_values": {
+    "robots_default = 1": "absent",
+    "robots_default = 0 and robots_noindex = 1": true,
+    "robots_default = 0 and robots_noindex = 0": false
+   },
+   "template_pattern": "#[a-z0-9_]+",
+   "computed_defaults": {
+    "title": "dynamic option searchAppearance.postTypes.{type}.title",
+    "description": "dynamic option searchAppearance.postTypes.{type}.metaDescription, default '#post_excerpt' (or '#post_content' without excerpt support)",
+    "noindex": "dynamic option searchAppearance.postTypes.{type}.advanced.robotsMeta"
+   },
+   "block_editor_save": "Hidden meta-box field aioseo-post-settings (JSON) posted after the core REST save; saved on save_post with nonce aioseoPostSettingsNonce.",
+   "classic_editor_save": "Same hidden JSON field in the same POST, saved on save_post after the post row is written.",
+   "rest_meta": "Not registered for the core posts route; own route aioseo/v1/post."
+  }
+ },
+ "cases": [
+  {
+   "id": "yoast-cron-explicit",
+   "vendor": "yoast",
+   "path": "cron",
+   "stored": {
+    "_yoast_wpseo_title": "Exact title",
+    "_yoast_wpseo_metadesc": "A hand-written description.",
+    "_yoast_wpseo_focuskw": "widgets",
+    "_yoast_wpseo_meta-robots-noindex": "2"
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "explicit",
+     "value": "Exact title",
+     "fresh": true
+    },
+    "description": {
+     "state": "explicit",
+     "value": "A hand-written description.",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "explicit",
+     "value": "widgets",
+     "fresh": true
+    },
+    "noindex": {
+     "state": "explicit",
+     "value": false,
+     "fresh": true
+    }
+   },
+   "active": [
+    "yoast"
+   ]
+  },
+  {
+   "id": "yoast-cron-template-and-defaults",
+   "vendor": "yoast",
+   "path": "cron",
+   "stored": {
+    "_yoast_wpseo_title": "%%title%% %%sep%% %%sitename%%",
+    "_yoast_wpseo_meta-robots-noindex": "0"
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "template",
+     "value": "%%title%% %%sep%% %%sitename%%",
+     "fresh": true
+    },
+    "description": {
+     "state": "absent",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": true
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": true
+    }
+   },
+   "active": [
+    "yoast"
+   ]
+  },
+  {
+   "id": "yoast-cron-noindex",
+   "vendor": "yoast",
+   "path": "cron",
+   "stored": {
+    "_yoast_wpseo_meta-robots-noindex": "1"
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": true
+    },
+    "description": {
+     "state": "absent",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": true
+    },
+    "noindex": {
+     "state": "explicit",
+     "value": true,
+     "fresh": true
+    }
+   },
+   "active": [
+    "yoast"
+   ]
+  },
+  {
+   "id": "yoast-cron-whitespace-description",
+   "vendor": "yoast",
+   "path": "cron",
+   "stored": {
+    "_yoast_wpseo_metadesc": "   "
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": true
+    },
+    "description": {
+     "state": "absent",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": true
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": true
+    }
+   },
+   "active": [
+    "yoast"
+   ]
+  },
+  {
+   "id": "yoast-block-default-metabox",
+   "vendor": "yoast",
+   "path": "block_editor",
+   "stored": {
+    "_yoast_wpseo_metadesc": "Old saved description."
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": false
+    },
+    "description": {
+     "state": "explicit",
+     "value": "Old saved description.",
+     "fresh": false
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": false
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": false
+    }
+   },
+   "active": [
+    "yoast"
+   ]
+  },
+  {
+   "id": "yoast-rest-meta-in-request",
+   "vendor": "yoast",
+   "path": "rest",
+   "config": {
+    "wpseo_disable_metabox_in_block_editor": true
+   },
+   "stored": {
+    "_yoast_wpseo_metadesc": "Old saved description."
+   },
+   "request_meta": {
+    "_yoast_wpseo_metadesc": "New description in this request."
+   },
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": false
+    },
+    "description": {
+     "state": "explicit",
+     "value": "New description in this request.",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": false
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": false
+    }
+   },
+   "active": [
+    "yoast"
+   ]
+  },
+  {
+   "id": "yoast-rest-meta-explicit-clear",
+   "vendor": "yoast",
+   "path": "rest",
+   "stored": {
+    "_yoast_wpseo_metadesc": "Old saved description."
+   },
+   "request_meta": {
+    "_yoast_wpseo_metadesc": ""
+   },
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": false
+    },
+    "description": {
+     "state": "absent",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": false
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": false
+    }
+   },
+   "active": [
+    "yoast"
+   ]
+  },
+  {
+   "id": "yoast-classic",
+   "vendor": "yoast",
+   "path": "classic",
+   "stored": {
+    "_yoast_wpseo_metadesc": "Old saved description."
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": false
+    },
+    "description": {
+     "state": "explicit",
+     "value": "Old saved description.",
+     "fresh": false
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": false
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": false
+    }
+   },
+   "active": [
+    "yoast"
+   ]
+  },
+  {
+   "id": "rankmath-cron-explicit",
+   "vendor": "rankmath",
+   "path": "cron",
+   "stored": {
+    "rank_math_title": "Exact title",
+    "rank_math_description": "A hand-written description.",
+    "rank_math_focus_keyword": "widgets,blue widgets",
+    "rank_math_robots": [
+     "index"
+    ]
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "explicit",
+     "value": "Exact title",
+     "fresh": true
+    },
+    "description": {
+     "state": "explicit",
+     "value": "A hand-written description.",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "explicit",
+     "value": "widgets",
+     "fresh": true
+    },
+    "noindex": {
+     "state": "explicit",
+     "value": false,
+     "fresh": true
+    }
+   },
+   "active": [
+    "rankmath"
+   ]
+  },
+  {
+   "id": "rankmath-cron-template",
+   "vendor": "rankmath",
+   "path": "cron",
+   "stored": {
+    "rank_math_description": "%excerpt%"
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": true
+    },
+    "description": {
+     "state": "template",
+     "value": "%excerpt%",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": true
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": true
+    }
+   },
+   "active": [
+    "rankmath"
+   ]
+  },
+  {
+   "id": "rankmath-cron-noindex",
+   "vendor": "rankmath",
+   "path": "cron",
+   "stored": {
+    "rank_math_robots": [
+     "noindex",
+     "nofollow"
+    ]
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": true
+    },
+    "description": {
+     "state": "absent",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": true
+    },
+    "noindex": {
+     "state": "explicit",
+     "value": true,
+     "fresh": true
+    }
+   },
+   "active": [
+    "rankmath"
+   ]
+  },
+  {
+   "id": "rankmath-block",
+   "vendor": "rankmath",
+   "path": "block_editor",
+   "stored": {
+    "rank_math_description": "Old saved description."
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": false
+    },
+    "description": {
+     "state": "explicit",
+     "value": "Old saved description.",
+     "fresh": false
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": false
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": false
+    }
+   },
+   "active": [
+    "rankmath"
+   ]
+  },
+  {
+   "id": "rankmath-rest-meta-ignored",
+   "vendor": "rankmath",
+   "path": "rest",
+   "stored": {},
+   "request_meta": {
+    "rank_math_description": "Not a registered REST field."
+   },
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": false
+    },
+    "description": {
+     "state": "absent",
+     "fresh": false
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": false
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": false
+    }
+   },
+   "active": [
+    "rankmath"
+   ]
+  },
+  {
+   "id": "aioseo-cron-explicit",
+   "vendor": "aioseo",
+   "path": "cron",
+   "stored_row": {
+    "title": "Exact title",
+    "description": "A hand-written description.",
+    "focus_keyword": "widgets",
+    "robots_default": 0,
+    "robots_noindex": 0
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "explicit",
+     "value": "Exact title",
+     "fresh": true
+    },
+    "description": {
+     "state": "explicit",
+     "value": "A hand-written description.",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "explicit",
+     "value": "widgets",
+     "fresh": true
+    },
+    "noindex": {
+     "state": "explicit",
+     "value": false,
+     "fresh": true
+    }
+   },
+   "active": [
+    "aioseo"
+   ]
+  },
+  {
+   "id": "aioseo-cron-template-and-default-robots",
+   "vendor": "aioseo",
+   "path": "cron",
+   "stored_row": {
+    "title": "#post_title #separator_sa #site_title",
+    "description": "",
+    "robots_default": 1,
+    "robots_noindex": 0
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "template",
+     "value": "#post_title #separator_sa #site_title",
+     "fresh": true
+    },
+    "description": {
+     "state": "absent",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": true
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": true
+    }
+   },
+   "active": [
+    "aioseo"
+   ]
+  },
+  {
+   "id": "aioseo-cron-noindex",
+   "vendor": "aioseo",
+   "path": "cron",
+   "stored_row": {
+    "robots_default": 0,
+    "robots_noindex": 1
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": true
+    },
+    "description": {
+     "state": "absent",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": true
+    },
+    "noindex": {
+     "state": "explicit",
+     "value": true,
+     "fresh": true
+    }
+   },
+   "active": [
+    "aioseo"
+   ]
+  },
+  {
+   "id": "aioseo-no-row",
+   "vendor": "aioseo",
+   "path": "cron",
+   "stored_row": null,
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": true
+    },
+    "description": {
+     "state": "absent",
+     "fresh": true
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": true
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": true
+    }
+   },
+   "active": [
+    "aioseo"
+   ]
+  },
+  {
+   "id": "aioseo-block",
+   "vendor": "aioseo",
+   "path": "block_editor",
+   "stored_row": {
+    "description": "Old saved description.",
+    "robots_default": 1
+   },
+   "request_meta": null,
+   "expected": {
+    "title": {
+     "state": "absent",
+     "fresh": false
+    },
+    "description": {
+     "state": "explicit",
+     "value": "Old saved description.",
+     "fresh": false
+    },
+    "focus_keyword": {
+     "state": "absent",
+     "fresh": false
+    },
+    "noindex": {
+     "state": "absent",
+     "fresh": false
+    }
+   },
+   "active": [
+    "aioseo"
+   ]
+  },
+  {
+   "id": "no-seo-plugin",
+   "vendor": null,
+   "path": "cron",
+   "active": [],
+   "expected": {
+    "title": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.no_adapter"
+    },
+    "description": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.no_adapter"
+    },
+    "focus_keyword": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.no_adapter"
+    },
+    "noindex": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.no_adapter"
+    }
+   }
+  },
+  {
+   "id": "two-seo-plugins",
+   "vendor": null,
+   "path": "cron",
+   "active": [
+    "yoast",
+    "rankmath"
+   ],
+   "expected": {
+    "title": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.multiple_vendors"
+    },
+    "description": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.multiple_vendors"
+    },
+    "focus_keyword": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.multiple_vendors"
+    },
+    "noindex": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.multiple_vendors"
+    }
+   }
+  },
+  {
+   "id": "vendor-version-untested",
+   "vendor": "yoast",
+   "path": "cron",
+   "vendor_version": "30.0",
+   "stored": {
+    "_yoast_wpseo_metadesc": "A hand-written description."
+   },
+   "expected": {
+    "title": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.untested_version"
+    },
+    "description": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.untested_version"
+    },
+    "focus_keyword": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.untested_version"
+    },
+    "noindex": {
+     "state": "unknown",
+     "fresh": true,
+     "code": "seo.untested_version"
+    }
+   },
+   "active": [
+    "yoast"
+   ]
+  }
+ ]
+}

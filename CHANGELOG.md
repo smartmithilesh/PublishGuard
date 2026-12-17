@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased — sprint 8 SEO adapter design (no plugin change; version stays 0.7.0)
+- docs/SEO_ADAPTERS.md: compatibility report for Yoast SEO 29.1, Rank Math 1.0.285 and All in One SEO 5.0.6.2, read from their public ZIPs and **untested at runtime**. Covers where each stores title, description, focus keyword and noindex; explicit versus computed values; and when the editor's values reach the server. In the block editor, by default, all three save in a separate request, so publish-time checks see only the last save. Adapter interface, four planned Pro rules and the Pro backlog.
+- `tests/fixtures/seo/contract.json` (21 cases) and `SeoAdapterContractTest` (23 tests): fixture shape, coverage per vendor and a reference normaliser kept in the test. The Pro adapters must pass the same fixtures.
+
 ## 0.7.0 — sprint 7 editor (development build, unreleased)
 - Advisory preview route `POST /publishguard/v1/preview` (`Rest\PreviewController`): validates the editor's unsaved state (title, content, excerpt, author, `featured_media`, terms by REST base, status `publish`/`future`) against the saved post, with `Source::PREVIEW`. Writes nothing; it fires `publishguard_decision_recorded` like any other decision. It needs `edit_post` on that post and the REST nonce (cookie authentication). A missing post gets the same 401/403 as a forbidden one, and an unknown taxonomy base or non-integer term ID gets 400.
 - `Publishing\Checklist`: decision to sorted checklist items (`block`, `warn`, `pass`, `skip`) with labels, messages and safe details, plus counts.

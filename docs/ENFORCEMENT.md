@@ -90,7 +90,7 @@ The record holds at most 20 items. It is shown on the post edit screen to users 
 | Direct SQL, or plugins that write `wp_posts` themselves | No hook | Not checked |
 | Custom REST controllers that do not call `rest_pre_insert_{type}` | No hook | They fall back to the core path if they use `wp_insert_post()` |
 | Quick Edit, Bulk Edit, XML-RPC, WP-CLI | They use the core path, which cannot return an error | The post is kept as a draft and the stored notice is shown on the edit screen. The list table or CLI output does not say why. |
-| Meta-based rules (SEO plugins) | No meta rule in Free | Pro adapters (sprint 8) |
+| Meta-based rules (SEO plugins) | No meta rule in Free | Pro adapters, designed in docs/SEO_ADAPTERS.md. In the block editor the vendors save SEO fields outside the publish request, so publish-time checks of them are advisory there |
 | Stored notices inside the block editor | The block editor does not render `admin_notices` | A post moved to draft by the core or cron fallback shows no stored notice in the block editor; the sidebar checklist shows the current problems instead |
 
 Core's autosave controller reuses `rest_pre_insert_{type}` but never checks its result for an error. If a WP_Error were returned, the autosave would be corrupted rather than refused, so PublishGuard skips `/autosaves` routes. The smoke suite checks this for a scheduled post.
