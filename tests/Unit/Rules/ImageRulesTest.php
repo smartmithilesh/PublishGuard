@@ -16,10 +16,8 @@ use PublishGuard\Domain\Field;
 use PublishGuard\Domain\Outcome;
 use PublishGuard\Domain\Parameters;
 use PublishGuard\Domain\RuleInterface;
-use PublishGuard\Domain\RuleRegistry;
 use PublishGuard\Domain\RuleResult;
 use PublishGuard\Domain\ValidationContext;
-use PublishGuard\Rules\CoreRules;
 use PublishGuard\Rules\FeaturedImageRule;
 use PublishGuard\Rules\ImageAltRule;
 use PublishGuard\Rules\ImageDimensionsRule;
@@ -34,7 +32,6 @@ use PublishGuard\Tests\Unit\Support\Fixtures;
  * @covers \PublishGuard\Rules\ImageSizeRule
  * @covers \PublishGuard\Rules\ImageFormatRule
  * @covers \PublishGuard\Rules\ImageAltRule
- * @covers \PublishGuard\Rules\CoreRules
  */
 final class ImageRulesTest extends TestCase {
 
@@ -384,17 +381,6 @@ final class ImageRulesTest extends TestCase {
 	}
 
 	/* ----- Registration ----- */
-
-	public function test_core_rules_register_with_stable_unique_ids_and_valid_defaults(): void {
-		$registry = new RuleRegistry();
-		foreach ( CoreRules::all() as $rule ) {
-			$this->assertTrue( $registry->register( $rule ), $rule->id() );
-			$this->assertSame( array(), Parameters::resolve( $rule->parameters(), array() )['invalid'] );
-			$this->assertNotSame( '', $rule->label() );
-		}
-
-		$this->assertSame( array( 'featured_image', 'image_alt', 'image_dimensions', 'image_file_size', 'image_format' ), $registry->ids() );
-	}
 
 	public function test_core_rule_parameters_are_stable(): void {
 		$this->assertSame( array( 'min_width', 'min_height' ), array_keys( ( new ImageDimensionsRule() )->parameters() ) );

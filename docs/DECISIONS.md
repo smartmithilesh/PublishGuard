@@ -47,3 +47,16 @@
 - **`smoke:media` runs with PublishGuard inactive** by loading only its classes (no hooks, no activation), because the owner had deactivated it on the development site; the runner never changes activation outside `--lifecycle`.
 - **Version 0.3.0**; rules exist but the engine is still not called from save paths, so publishing behaviour is unchanged.
 
+## 2026-12-17 — Sprint 4 (owner: project owner; implemented by coding agent)
+- **Seven rule IDs for R06–R10**: `title_required`, `content_required`, `content_min_words`, `categories_required`, `tags_required`, `excerpt_required`, `author_required`, so each has its own action. Custom-taxonomy requirements are left to Pro advanced rules (R14).
+- **Text analysis is pure string processing** (`Domain\Text`): comments and block delimiters removed, script/style/template removed with content, tags replaced by spaces, entities decoded. No `do_shortcode`, `render_block`, `the_content` or `strip_shortcodes()` (which needs the shortcode registry and still runs filters). Reason: no side effects or third-party code during validation, and predictable cost (100,000 words in ≈19 ms here). Alternative: render content then count; rejected (executes plugins' code, can make HTTP requests, slow).
+- **Tags split words** like WordPress's own word counter, so the number an editor sees is close to ours. Alternative: treat inline tags as joiners; rejected to stay consistent with core.
+- **Word tokenization**: letters/marks/digits with internal `' ’ - . _`; each Han/Hiragana/Katakana character is a word; Thai/Lao/Khmer/Myanmar undercounted (no dictionary segmentation without the intl extension). Documented in docs/EXTENDING.md and readme FAQ.
+- **Empty content** = no visible text and no embedded media or dynamic block; an image-only post is content. A lone shortcode is content (R06) but contributes no words (R07).
+- **Default category**: core stores the default category for `post` saved with none. The rule models it via the new context fact `default_category_id`, and by default does not count it (`count_default_category` false), so "Uncategorized" alone fails. Alternative: count it; rejected because the usual intent of the rule is a real category, and the parameter allows it.
+- **Taxonomy applicability** is expressed by the `terms` map: adapters include every taxonomy registered for the post type; absent means not applicable. Avoided a separate list that could disagree with `terms`.
+- **Author validity** comes from the new context fact `users` (`ID => bool`): exists and, on multisite, is a member of the site; capabilities are not checked. Unknown user facts give `not_evaluated`, not failure.
+- **Context contract stays version 1**: `default_category_id` and `users` are optional trailing constructor parameters with defaults (additive).
+- **`Context\SiteFacts`** supplies supports, taxonomies, default category and user validity for the sprint 5 adapters; each is one cached core call, no post queries.
+- **Version 0.4.0**; still not called from save paths, so publishing behaviour is unchanged.
+

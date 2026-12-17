@@ -5,6 +5,7 @@
  *   scripts/xampp-php tests/wordpress/smoke.php              # read-only checks
  *   scripts/xampp-php tests/wordpress/smoke.php --lifecycle  # + deactivate/activate/uninstall cycle
  *   scripts/xampp-php tests/wordpress/smoke.php --media      # + image rule scenarios (no DB writes, HTTP blocked)
+ *   scripts/xampp-php tests/wordpress/smoke.php --content    # + content rule scenarios (read-only, HTTP blocked)
  *
  * PUBLISHGUARD_WP_PATH sets the WordPress root (default /opt/lampp/htdocs/wordpress).
  *
@@ -28,6 +29,7 @@ if ( 'cli' !== PHP_SAPI ) {
 
 $publishguard_lifecycle = in_array( '--lifecycle', $argv, true );
 $publishguard_media     = in_array( '--media', $argv, true );
+$publishguard_content   = in_array( '--content', $argv, true );
 $publishguard_wp_path   = rtrim( (string) ( getenv( 'PUBLISHGUARD_WP_PATH' ) ?: '/opt/lampp/htdocs/wordpress' ), '/' );
 $publishguard_kit_dir   = dirname( __DIR__, 2 ) . '/plugins/publishguard';
 
@@ -38,6 +40,7 @@ if ( ! is_file( $publishguard_wp_path . '/wp-load.php' ) ) {
 
 require __DIR__ . '/SmokeRunner.php';
 require __DIR__ . '/MediaChecks.php';
+require __DIR__ . '/ContentChecks.php';
 
 // Report every PHP error raised from PublishGuard's files, whatever WP_DEBUG says.
 set_error_handler(
@@ -68,4 +71,4 @@ $_SERVER['REQUEST_URI'] = $_SERVER['REQUEST_URI'] ?? '/';
 require $publishguard_wp_path . '/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 
-exit( ( new PublishGuardSmokeRunner( $publishguard_kit_dir ) )->run( $publishguard_lifecycle, $publishguard_media ) );
+exit( ( new PublishGuardSmokeRunner( $publishguard_kit_dir ) )->run( $publishguard_lifecycle, $publishguard_media, $publishguard_content ) );

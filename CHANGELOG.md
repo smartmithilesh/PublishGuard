@@ -1,4 +1,10 @@
 # Changelog
+## 0.4.0 — sprint 4 content (development build, unreleased)
+- Rules R06–R10 as core rules, all disabled by default: `title_required`, `content_required` (empty blocks, `&nbsp;`, breaks and comments are empty; media and dynamic blocks are content), `content_min_words` (inclusive, default 300, 1–100000), `categories_required` (default category does not count unless `count_default_category`; empty selection on posts is treated as the default WordPress will assign), `tags_required`, `excerpt_required` (hand-written excerpt only), `author_required` (existing user, member of the site on multisite).
+- `Domain\Text`: markup to plain text and Unicode word counting without executing shortcodes, rendering blocks or applying filters; limitations documented.
+- `ValidationContext` gains optional `default_category_id` and `users` (contract version unchanged); `has_taxonomy()`, `is_valid_user()`. `Context\SiteFacts` reads these from WordPress.
+- Tests: 341 unit tests; `composer smoke:content` checks the rules against the real site's facts with no writes, no HTTP and no content filters.
+
 ## 0.3.0 — sprint 3 images (development build, unreleased)
 - Rules R01–R05 as core rules, all disabled by default: `featured_image` (set, exists, is an image; explicit clear and deleted attachments fail), `image_dimensions` (inclusive minimum width and height, default 1200 × 630), `image_file_size` (inclusive maximum in KiB = 1024 bytes, default 1024), `image_format` (allowlist JPEG/PNG/WebP/AVIF, GIF opt-in; local files must match by content), `image_alt` (visible text required; whitespace, NBSP and zero-width characters do not count).
 - Attachment facts resolver (`src/Media`): distinguishes local, offloaded, unknown and deleted attachments; checks the unscaled original; never accepts paths or URLs, never opens files outside uploads or stream wrappers, never modifies files, no network access. `AttachmentFacts` gains optional `file_mime`.

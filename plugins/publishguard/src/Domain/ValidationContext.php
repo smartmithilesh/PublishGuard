@@ -48,10 +48,16 @@ final readonly class ValidationContext {
 	 * @param Field                       $excerpt          Effective explicit excerpt.
 	 * @param Field                       $author_id        Effective author user ID.
 	 * @param Field                       $featured_image_id Effective featured image ID.
-	 * @param array<string, Field>        $terms            Term IDs per taxonomy.
+	 * @param array<string, Field>        $terms            Term IDs for every taxonomy registered for the post
+	 *                                                      type (Field::unknown() when unresolved). A taxonomy
+	 *                                                      absent from this map does not apply to the post type.
 	 * @param string[]                    $supports         post_type_supports() features.
 	 * @param array<int, AttachmentFacts> $attachments      Facts keyed by attachment ID.
 	 * @param array<string, Field>        $extras           Integration facts keyed by dotted key.
+	 * @param int                         $default_category_id Category WordPress assigns when a post is saved
+	 *                                                      with none (post type `post` only); 0 when none applies.
+	 * @param array<int, bool>            $users            Whether each listed user ID is a valid author on this site
+	 *                                                      (exists; on multisite, belongs to the site). Absent = unknown.
 	 * @throws \InvalidArgumentException On invalid values.
 	 */
 	public function __construct(
@@ -71,6 +77,8 @@ final readonly class ValidationContext {
 		public array $supports = array(),
 		public array $attachments = array(),
 		public array $extras = array(),
+		public int $default_category_id = 0,
+		public array $users = array(),
 	) {
 		foreach ( array( $post_type, $previous_status, $requested_status ) as $key ) {
 			self::check( Identifier::is_wp_key( $key ), 'Post type and statuses must be WordPress keys.' );
@@ -100,6 +108,12 @@ final readonly class ValidationContext {
 
 		foreach ( $attachments as $id => $facts ) {
 			self::check( $facts instanceof AttachmentFacts && $facts->id === $id, 'Attachments must be AttachmentFacts keyed by their own ID.' );
+		}
+
+		self::check( $default_category_id >= 0, 'Default category ID cannot be negative.' );
+
+		foreach ( $users as $user_id => $valid ) {
+			self::check( is_int( $user_id ) && $user_id > 0 && is_bool( $valid ), 'Users must map positive user IDs to booleans.' );
 		}
 
 		foreach ( $extras as $key => $field ) {
@@ -136,6 +150,24 @@ final readonly class ValidationContext {
 	 */
 	public function attachment( int $attachment_id ): ?AttachmentFacts {
 		return $this->attachments[ $attachment_id ] ?? null;
+	}
+
+	/**
+	 * Whether a taxonomy applies to this post type.
+	 *
+	 * @param string $taxonomy Taxonomy key.
+	 */
+	public function has_taxonomy( string $taxonomy ): bool {
+		return isset( $this->terms[ $taxonomy ] );
+	}
+
+	/**
+	 * Whether a user is a valid author: true, false, or null when unknown.
+	 *
+	 * @param int $user_id User ID.
+	 */
+	public function is_valid_user( int $user_id ): ?bool {
+		return $this->users[ $user_id ] ?? null;
 	}
 
 	/**
@@ -205,6 +237,8 @@ final readonly class ValidationContext {
 			supports: $this->supports,
 			attachments: $this->attachments,
 			extras: $extras,
+			default_category_id: $this->default_category_id,
+			users: $this->users,
 		);
 	}
 

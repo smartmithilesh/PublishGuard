@@ -25,6 +25,13 @@ if ( ! function_exists( '__' ) ) {
 	}
 }
 
+if ( ! function_exists( '_n' ) ) {
+	function _n( string $single, string $plural, int $number, string $domain = 'default' ): string { // phpcs:ignore -- test shim.
+		unset( $domain );
+		return 1 === $number ? $single : $plural;
+	}
+}
+
 require __DIR__ . '/Unit/Support/FakeAttachmentStore.php';
 require __DIR__ . '/Unit/Support/FakeRule.php';
 require __DIR__ . '/Unit/Support/Fixtures.php';

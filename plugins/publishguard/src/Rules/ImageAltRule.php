@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace PublishGuard\Rules;
 
 use PublishGuard\Domain\RuleResult;
+use PublishGuard\Domain\Text;
 use PublishGuard\Domain\ValidationContext;
 
 defined( 'ABSPATH' ) || exit;
@@ -86,6 +87,6 @@ final class ImageAltRule extends FeaturedImageCheck {
 	 * @return bool
 	 */
 	public static function has_visible_text( string $text ): bool {
-		return 1 === preg_match( '/[^\s\p{Z}\p{Cf}]/u', $text );
+		return Text::has_visible_text( $text );
 	}
 }

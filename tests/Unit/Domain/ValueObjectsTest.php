@@ -82,6 +82,25 @@ final class ValueObjectsTest extends TestCase {
 		$this->assertSame( $facts, $context->attachment( 12 ) );
 		$this->assertNull( $context->attachment( 13 ) );
 		$this->assertNull( $facts->file_mime, 'Detected content type defaults to unknown.' );
+		$this->assertTrue( $context->has_taxonomy( 'category' ) );
+		$this->assertFalse( $context->has_taxonomy( 'post_tag' ), 'Absent taxonomies do not apply.' );
+
+		$people = Fixtures::context(
+			array(
+				'default_category_id' => 1,
+				'users'               => array(
+					3 => true,
+					4 => false,
+				),
+			)
+		);
+		$this->assertTrue( $people->is_valid_user( 3 ) );
+		$this->assertFalse( $people->is_valid_user( 4 ) );
+		$this->assertNull( $people->is_valid_user( 5 ) );
+		$copy = $people->with_extra( 'acme.flag', Field::stored( true ) );
+		$this->assertSame( 1, $copy->default_category_id, 'Copies keep the default category.' );
+		$this->assertSame( $people->users, $copy->users, 'Copies keep user facts.' );
+		$this->assertEquals( $people, $copy->without_extras() );
 		$this->assertSame( 'image/png', ( new AttachmentFacts( 12, Availability::LOCAL, mime: 'image/png', file_mime: 'image/png' ) )->file_mime );
 	}
 
@@ -115,6 +134,9 @@ final class ValueObjectsTest extends TestCase {
 			'attachment key mismatch'   => array( array( 'attachments' => array( 5 => new AttachmentFacts( 6, Availability::LOCAL ) ) ) ),
 			'extra key not namespaced'  => array( array( 'extras' => array( 'seo_title' => Field::stored( 'x' ) ) ) ),
 			'extra value nested'        => array( array( 'extras' => array( 'acme.data' => Field::stored( array( array( 1 ) ) ) ) ) ),
+			'negative default category' => array( array( 'default_category_id' => -1 ) ),
+			'user flag not boolean'     => array( array( 'users' => array( 3 => 1 ) ) ),
+			'user ID not positive'      => array( array( 'users' => array( 0 => true ) ) ),
 		);
 	}
 

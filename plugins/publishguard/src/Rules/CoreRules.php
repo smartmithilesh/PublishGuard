@@ -31,6 +31,13 @@ final class CoreRules {
 			new ImageSizeRule(),
 			new ImageFormatRule(),
 			new ImageAltRule(),
+			new TitleRule(),
+			new ContentRule(),
+			new WordCountRule(),
+			new CategoriesRule(),
+			new TagsRule(),
+			new ExcerptRule(),
+			new AuthorRule(),
 		);
 	}
 }

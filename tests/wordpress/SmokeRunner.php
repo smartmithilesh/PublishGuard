@@ -41,9 +41,10 @@ final class PublishGuardSmokeRunner {
 	 *
 	 * @param bool $lifecycle Whether to run the deactivate/activate/uninstall cycle.
 	 * @param bool $media     Whether to run the real-WordPress image rule scenarios.
+	 * @param bool $content   Whether to run the real-WordPress content rule scenarios.
 	 * @return int Process exit code.
 	 */
-	public function run( bool $lifecycle, bool $media = false ): int {
+	public function run( bool $lifecycle, bool $media = false, bool $content = false ): int {
 		global $wpdb;
 
 		$this->diag( sprintf( 'WordPress %s at %s', get_bloginfo( 'version' ), ABSPATH ) );
@@ -54,9 +55,9 @@ final class PublishGuardSmokeRunner {
 
 		$active = is_plugin_active( self::PLUGIN );
 		$this->ok(
-			$active || $lifecycle || $media,
-			$active ? 'PublishGuard is active' : 'PublishGuard is inactive (left as found; --lifecycle/--media do not need it active)',
-			'inactive: activate it, or run with --lifecycle or --media'
+			$active || $lifecycle || $media || $content,
+			$active ? 'PublishGuard is active' : 'PublishGuard is inactive (left as found; --lifecycle/--media/--content do not need it active)',
+			'inactive: activate it, or run with --lifecycle, --media or --content'
 		);
 
 		if ( $active ) {
@@ -65,10 +66,10 @@ final class PublishGuardSmokeRunner {
 			$this->check_settings();
 			$this->check_settings_page();
 			$this->check_engine();
-		} elseif ( $media ) {
+		} elseif ( $media || $content ) {
 			// Leave the site's activation state alone: load only the installed
 			// copy's classes (no hooks, no activation) for the media checks.
-			$this->diag( 'PublishGuard is inactive; loading its classes only (no hooks) for the media checks.' );
+			$this->diag( 'PublishGuard is inactive; loading its classes only (no hooks) for these checks.' );
 			require_once WP_PLUGIN_DIR . '/publishguard/src/Autoloader.php';
 			\PublishGuard\Autoloader::register( 'PublishGuard\\', WP_PLUGIN_DIR . '/publishguard/src' );
 			$this->check_engine();
@@ -79,6 +80,13 @@ final class PublishGuardSmokeRunner {
 				fn ( bool $passed, string $description, string $detail = '' ) => $this->ok( $passed, $description, $detail ),
 				fn ( string $message ) => $this->diag( $message ),
 				dirname( $this->kit_dir, 2 ) . '/tests/fixtures/images'
+			) )->run();
+		}
+
+		if ( $content ) {
+			( new PublishGuardContentChecks(
+				fn ( bool $passed, string $description, string $detail = '' ) => $this->ok( $passed, $description, $detail ),
+				fn ( string $message ) => $this->diag( $message )
 			) )->run();
 		}
 
@@ -309,7 +317,7 @@ final class PublishGuardSmokeRunner {
 			$registry = \PublishGuard\Engine::registry();
 			$this->ok(
 				array( true, false, true ) === $registered && $registry->is_locked()
-					&& array( 'featured_image', 'image_alt', 'image_dimensions', 'image_file_size', 'image_format', 'smoke_block_rule', 'smoke_warn_rule' ) === $registry->ids(),
+					&& array( 'author_required', 'categories_required', 'content_min_words', 'content_required', 'excerpt_required', 'featured_image', 'image_alt', 'image_dimensions', 'image_file_size', 'image_format', 'smoke_block_rule', 'smoke_warn_rule', 'tags_required', 'title_required' ) === $registry->ids(),
 				'engine: core rules registered, publishguard_register_rules fires once, duplicate ID rejected, registry locked'
 			);
 
