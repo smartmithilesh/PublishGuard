@@ -35,6 +35,7 @@ This is evidence for a release **candidate**, not a production-readiness claim. 
 | PHP below the minimum | `composer compat:old-php` | exit 0 (2026-12-17; that version of the script could not fail, see defects) | 7.4, 8.0, 8.1: main file and uninstall.php parse; uninstall (default and opted-in) has no fatal; settings unchanged |
 | Latency | `composer perf` | see below | rolled back, HTTP blocked; checksums and rows unchanged |
 | Front end | `curl` home and login page | 0 mentions of PublishGuard | no scripts, styles or markup |
+| Candidate ZIP | `composer build:zip` | `dist/publishguard-0.8.0.zip`, SHA-256 `c1505ff44eaeab3ec453b9faa0a7b697d16649246b29b83cfd8e3e2b8487e0d5` | 2026-12-18, plugin tree of commit `eb0c557`: 65 files, 266,598 bytes uncompressed, single `publishguard/` root; rebuilt twice with the same hash; unpacked copy byte-identical to `plugins/publishguard`; no tests, vendor, node_modules or dotfiles; every PHP file lints on 8.4.21. Not installed on a clean WordPress |
 | Plugin Check | — | **not run** | download of WP-CLI and Plugin Check was not permitted in this session; see "Not run" |
 | Independent review | `sprints/review.md` by a separate agent | see below | |
 | Hand-made mutants | sprint evidence in docs/TASKS.md | all killed | sprint 9: 5/5 for the review fixes; uninstall guard removal printed a fatal on PHP 7.4 (to be re-confirmed by exit status with the fixed script) |

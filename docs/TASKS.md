@@ -71,6 +71,7 @@ Status notation: [ ] not started; [x] evidenced complete. Starter scaffold exist
   - 2026-12-17/18 (branch `feature/sprint-09`, version 0.8.0): evidence table, latency, review findings and untested combinations in docs/QA_REPORT.md.
     - Independent review (`sprints/review.md`): 0 critical, 2 high, 3 medium, 8 low. Fixed: both highs (cron KSES strip, nonexistent term IDs), mediums 3 and 5 (PCRE backtrack, editor per-keystroke serialization), lows 8 and 9 (autosave route anchor, preview privacy). The throwing context filter is now contained. Medium 4 (release metadata) moved to PG-013. Lows 6/7/12 backlog, 10/13 accepted, 11 not reproducible. 5/5 mutants of the fixes killed.
     - Also fixed: `uninstall.php` on PHP < 8.2. Two test-harness defects that could report a pass without running were found 2026-12-18 and fixed: smoke/perf on `wp_die()` while loading, and `compat:old-php` exit status.
+    - Candidate ZIP 2026-12-18: `dist/publishguard-0.8.0.zip`, SHA-256 `c1505ff44eaeab3ec453b9faa0a7b697d16649246b29b83cfd8e3e2b8487e0d5` (65 files, reproducible, byte-identical to the source; rebuild if the plugin changes).
     - Evidence 2026-12-18 (PHP 8.4.21):
       - `composer check` exit 0 (lint 91 files; WPCS clean; PHPUnit 406 tests, 1753 assertions);
       - `composer audit` no advisories; `npm audit --omit=dev` 0;
@@ -78,7 +79,6 @@ Status notation: [ ] not started; [x] evidenced complete. Starter scaffold exist
     - Evidence 2026-12-17 (WordPress 7.2, MariaDB 10.4.32): smoke 20/20, media 52/52, content 36/36, publishing, admin 53/53, lifecycle 33/33; `test:e2e` 14/14; `perf` (before the scanner change).
   - **Remaining**:
     - rerun the site suites, `perf`, `compat:old-php` (with the guard-removal mutant) and `test:e2e` on 2026-12-18 code (MariaDB/Apache were stopped);
-    - candidate ZIP and SHA-256;
     - owner review and merge.
     - Not run: Plugin Check (download not permitted; runtime checks change the site), WordPress 6.7 and PHP 8.2/8.3, MySQL 8, multisite, screen readers/RTL/mobile, clean-WordPress ZIP install.
 - [ ] PG-013 Free packaging, directory submission checklist, review response.
