@@ -76,9 +76,13 @@ Status notation: [ ] not started; [x] evidenced complete. Starter scaffold exist
       - `composer check` exit 0 (lint 91 files; WPCS clean; PHPUnit 406 tests, 1753 assertions);
       - `composer audit` no advisories; `npm audit --omit=dev` 0;
       - `lint:js` exit 0; `test:js` 10/10; `npm run build` byte-identical to the committed build.
-    - Evidence 2026-12-17 (WordPress 7.2, MariaDB 10.4.32): smoke 20/20, media 52/52, content 36/36, publishing, admin 53/53, lifecycle 33/33; `test:e2e` 14/14; `perf` (before the scanner change).
+    - Evidence 2026-12-18 on the final code (WordPress 7.2, MariaDB 10.4.32):
+      - suites: smoke 21/21, media 53/53, content 37/37, publishing 93/93, admin 54/54, lifecycle 34/34; `test:e2e` 14/14 (Chromium 137);
+      - `compat:old-php` exit 0 on PHP 7.4/8.0/8.1, and the guard-removal mutant is killed (exit 1);
+      - `perf` three runs: `Api::check()` about 0.5 ms and 0 queries with all rules; the REST publish difference is within noise;
+      - front end: 0 mentions of PublishGuard;
+      - every option and user meta value is identical before and after the suites.
   - **Remaining**:
-    - rerun the site suites, `perf`, `compat:old-php` (with the guard-removal mutant) and `test:e2e` on 2026-12-18 code (MariaDB/Apache were stopped);
     - owner review and merge.
     - Not run: Plugin Check (download not permitted; runtime checks change the site), WordPress 6.7 and PHP 8.2/8.3, MySQL 8, multisite, screen readers/RTL/mobile, clean-WordPress ZIP install.
 - [ ] PG-013 Free packaging, directory submission checklist, review response.
