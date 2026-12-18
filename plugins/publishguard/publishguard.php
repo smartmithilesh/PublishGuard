@@ -1,13 +1,14 @@
 <?php
 /**
  * Plugin Name:       PublishGuard
- * Description:       Configurable publishing quality control. Development build: the validation engine exists but no rules ship and nothing is enforced yet.
+ * Description:       Checks posts before they are published: featured image, title, word count, terms, excerpt and author. Each check warns or blocks.
  * Version:           0.8.0
  * Requires at least: 6.7
  * Requires PHP:      8.2
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       publishguard
+ * Domain Path:       /languages
  *
  * @package PublishGuard
  */

@@ -1,0 +1,773 @@
+# Translation template for PublishGuard.
+# This file is distributed under the GNU General Public License v2 or later.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PublishGuard 0.8.0\n"
+"Report-Msgid-Bugs-To: https://github.com/smartmithilesh/PublishGuard/issues\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: assets/src/checks.js:97
+msgid "Blocks publishing"
+msgstr ""
+
+#: assets/src/checks.js:99
+msgid "Warning"
+msgstr ""
+
+#: assets/src/checks.js:101
+msgid "Passed"
+msgstr ""
+
+#: assets/src/checks.js:103
+msgid "Not applicable"
+msgstr ""
+
+#: assets/src/checks.js:119
+msgid "No PublishGuard checks apply to this post right now."
+msgstr ""
+
+#: assets/src/checks.js:140
+#, javascript-format
+msgid "Ready to publish, with %d warning."
+msgid_plural "Ready to publish, with %d warnings."
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/src/checks.js:148
+msgid "Ready to publish: all checks passed."
+msgstr ""
+
+#: assets/src/editor.js:142
+msgid "The checks could not be run."
+msgstr ""
+
+#: assets/src/editor.js:232
+msgid "Publishing will be stopped until these problems are fixed."
+msgstr ""
+
+#: assets/src/editor.js:241
+msgid "The checks could not be run:"
+msgstr ""
+
+#: assets/src/editor.js:265
+msgid "Check again"
+msgstr ""
+
+#: assets/src/editor.js:270
+msgid "The check when you publish is final. Saving drafts is never blocked."
+msgstr ""
+
+#. translators: 1: required PHP version, 2: required WordPress version.
+#: publishguard.php:58
+#, php-format
+msgid "PublishGuard is inactive: it requires PHP %1$s or later and WordPress %2$s or later."
+msgstr ""
+
+#: src/Admin/EditorIntegration.php:105
+msgid "PublishGuard checks"
+msgstr ""
+
+#: src/Admin/EditorIntegration.php:126
+msgid "This post is already published. Checks run when a post is published or scheduled for the first time."
+msgstr ""
+
+#: src/Admin/EditorIntegration.php:135
+msgid "No PublishGuard rules are enabled for this post type."
+msgstr ""
+
+#. translators: %d: number of problems.
+#: src/Admin/EditorIntegration.php:145
+#, php-format
+msgid "%d problem will stop publishing."
+msgid_plural "%d problems will stop publishing."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/EditorIntegration.php:150
+msgid "Nothing will stop publishing."
+msgstr ""
+
+#: src/Admin/EditorIntegration.php:160
+msgid "Based on the last saved version. Save a draft to check your latest changes. The check on Publish is final."
+msgstr ""
+
+#: src/Admin/EditorIntegration.php:170
+msgid "Blocks publishing —"
+msgstr ""
+
+#: src/Admin/EditorIntegration.php:171
+msgid "Warning —"
+msgstr ""
+
+#: src/Admin/EditorIntegration.php:172
+msgid "Passed —"
+msgstr ""
+
+#: src/Admin/EditorIntegration.php:173
+msgid "Not applicable —"
+msgstr ""
+
+#: src/Admin/SettingsForm.php:51
+msgid "The submitted form was not readable. Nothing was saved."
+msgstr ""
+
+#: src/Admin/SettingsForm.php:66
+msgid "The post type selection is not valid."
+msgstr ""
+
+#: src/Admin/SettingsForm.php:71
+msgid "Choose a global mode."
+msgstr ""
+
+#: src/Admin/SettingsForm.php:74
+msgid "Choose what happens when a check cannot be evaluated."
+msgstr ""
+
+#. translators: %s: rule ID.
+#: src/Admin/SettingsForm.php:83
+#, php-format
+msgid "Unknown rule %s was submitted."
+msgstr ""
+
+#: src/Admin/SettingsForm.php:95
+msgid "Choose Disabled, Warn or Block."
+msgstr ""
+
+#: src/Admin/SettingsForm.php:150
+msgid "This option must be on or off."
+msgstr ""
+
+#. translators: 1: minimum, 2: maximum.
+#: src/Admin/SettingsForm.php:170
+#, php-format
+msgid "Enter a whole number from %1$s to %2$s."
+msgstr ""
+
+#: src/Admin/SettingsForm.php:187
+msgid "Choose one of the listed options."
+msgstr ""
+
+#. translators: %d: maximum length in bytes.
+#: src/Admin/SettingsForm.php:189
+#, php-format
+msgid "Enter at most %d characters."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:91 src/Admin/SettingsPage.php:92
+msgid "PublishGuard"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:117
+msgid "Settings"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:146
+msgid "You are not allowed to change these settings. Nothing was saved."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:159
+msgid "A selected post type is not available on this site."
+msgstr ""
+
+#. translators: %s: error code.
+#: src/Admin/SettingsPage.php:175
+#, php-format
+msgid "The settings could not be validated (%s)."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:184
+msgid "Nothing was saved. Your previous settings are unchanged."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:199 src/Admin/SettingsPage.php:263
+msgid "Sorry, you are not allowed to manage these settings."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:233
+msgid "Overview"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:234
+msgid "PublishGuard checks posts when they are published or scheduled. Drafts, autosaves, revisions and edits to posts that are already published are never blocked."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:235
+msgid "Every rule can be Disabled, Warn (publishing continues and the problem is reported) or Block (publishing is stopped). Only the selected post types are checked."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:241
+msgid "Modes"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:242
+msgid "Global mode Warnings only turns every block into a warning without changing your rule settings; Off stops all checks. Use them while you introduce rules on a busy site."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:243
+msgid "Some facts cannot always be checked, for example the size of an image stored with a cloud media service. By default such checks only warn; choose Block to stop publishing in that case too."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:249
+msgid "What is checked"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:250
+msgid ""
+"The block editor and REST API refuse a blocked publish with the reasons. The classic editor, Quick Edit, Bulk Edit and other plugins save the post as a draft instead and show the reasons on the "
+"edit screen. Scheduled posts that became invalid are moved to draft when due."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:251
+msgid "Not checked: another plugin calling wp_publish_post() directly, and direct database changes."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:277
+msgid "Settings were reset to the defaults: every rule is disabled."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:279
+msgid "Settings were not reset: tick the confirmation box first."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:282
+msgid "Current policy"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:298
+msgid "Where and how rules apply"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:301 src/Admin/SettingsPage.php:304 src/Admin/SettingsPage.php:675
+msgid "Post types"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:311
+msgid "Only these post types are checked. Posts are selected by default."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:316 src/Admin/SettingsPage.php:319 src/Admin/SettingsPage.php:676
+msgid "Global mode"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:330 src/Admin/SettingsPage.php:333
+msgid "When a check cannot be evaluated"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:336
+msgid "Warn and allow publishing (recommended)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:340
+msgid "Block publishing when the rule is set to Block"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:342
+msgid "For example, the file size of an image stored with a cloud media service cannot be read on this server."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:348
+msgid "Rules"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:349
+msgid "Disabled rules never run. Warn reports a problem and lets the post publish. Block stops publishing until the problem is fixed."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:356
+msgid "Data"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:359
+msgid "When the plugin is deleted"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:363
+msgid "Delete PublishGuard settings and notices"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:365
+msgid "Off by default: deleting the plugin keeps your settings. Deactivating never deletes anything."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:373
+msgid "Reset"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:380
+msgid "I understand that every rule will be disabled and all PublishGuard settings returned to their defaults."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:383
+msgid "Reset to defaults"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:448
+msgid "Action"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:454
+msgid "Post types:"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:455
+msgid "Global mode:"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:456
+msgid "When a check cannot be evaluated:"
+msgstr ""
+
+#. translators: %s: image format name, such as JPEG.
+#: src/Admin/SettingsPage.php:544
+#, php-format
+msgid "Allow %s"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:550
+msgid "Minimum width"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:550 src/Admin/SettingsPage.php:551
+msgid "pixels"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:551
+msgid "Minimum height"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:552
+msgid "KiB (1 KiB = 1,024 bytes)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:552
+msgid "Maximum file size"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:553
+msgid "Minimum words"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:553
+msgid "words"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:554
+msgid "Minimum categories"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:554
+msgid "categories"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:555
+msgid "Count the default category"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:556
+msgid "Minimum tags"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:556
+msgid "tags"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:581
+msgid "A featured image is set and still exists in the media library."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:582
+msgid "The original featured image is at least this size."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:583
+msgid "The original featured image file is no larger than this."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:584
+msgid "The featured image is one of the allowed formats. Files on this server are checked by content."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:585
+msgid "The featured image has alternative text. Spaces alone do not count."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:586
+msgid "The post has a title."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:587
+msgid "The post has text, media or a dynamic block. Empty blocks and spaces do not count."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:588
+msgid "The content has at least this many words. Counts are approximate for languages written without spaces."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:589
+msgid "At least this many categories are chosen. By default Uncategorized alone does not count."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:590
+msgid "At least this many tags are added."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:591
+msgid "A hand-written excerpt is entered."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:592
+msgid "The author is an existing user of this site."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:604
+msgid "Disabled"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:605
+msgid "Warn"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:606
+msgid "Block"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:617
+msgid "Normal: rules act as configured"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:618
+msgid "Warnings only: blocking rules only warn"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:619
+msgid "Off: no checks run"
+msgstr ""
+
+#. translators: %s: post type key.
+#: src/Admin/SettingsPage.php:637
+#, php-format
+msgid "%s (not registered)"
+msgstr ""
+
+#. translators: %s: rule ID.
+#: src/Admin/SettingsPage.php:666
+#, php-format
+msgid "%s (not available)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:669
+msgid "None"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:673
+msgid "Blocking rules"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:674
+msgid "Warning rules"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:675
+msgid "None selected: nothing is checked"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:677
+msgid "Unknown facts"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:678
+msgid "Block when a blocking check cannot be evaluated"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:679
+msgid "Warn when a check cannot be evaluated"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:680
+msgid "Data on uninstall"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:681
+msgid "Deleted"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:682
+msgid "Kept"
+msgstr ""
+
+#: src/Domain/Validator.php:170
+msgid "This check is enabled but not available. The plugin that provides it may be inactive."
+msgstr ""
+
+#: src/Domain/Validator.php:181
+msgid "This check could not run because its settings are invalid. Review it in Settings > PublishGuard."
+msgstr ""
+
+#: src/Domain/Validator.php:191
+msgid "This check could not run because of an internal error."
+msgstr ""
+
+#: src/Domain/Validator.php:200
+msgid "This check could not run because it returned an invalid result."
+msgstr ""
+
+#: src/Engine.php:161
+msgid "A filter callback threw an exception; its change was ignored."
+msgstr ""
+
+#: src/Engine.php:177
+msgid "The filter may only add extras with ValidationContext::with_extra(); the change was ignored."
+msgstr ""
+
+#. translators: %s: list of problems, each a sentence.
+#: src/Publishing/Enforcer.php:473
+#, php-format
+msgid "PublishGuard stopped publishing: %s"
+msgstr ""
+
+#. translators: %s: post status label, such as Draft.
+#: src/Publishing/Notices.php:140
+#, php-format
+msgid "Scheduled publication was stopped by PublishGuard. The post was kept as %s. Fix the problems below, then schedule or publish it again."
+msgstr ""
+
+#. translators: %s: post status label, such as Draft.
+#: src/Publishing/Notices.php:142
+#, php-format
+msgid "Not published: PublishGuard found problems. The post was saved as %s."
+msgstr ""
+
+#: src/Publishing/Notices.php:144
+msgid "Published with PublishGuard warnings:"
+msgstr ""
+
+#. translators: %s: rule message code.
+#: src/Publishing/Notices.php:169
+#, php-format
+msgid "Check %s."
+msgstr ""
+
+#: src/Publishing/Notices.php:182
+msgid "Draft"
+msgstr ""
+
+#: src/Rest/PreviewController.php:127 src/Rest/PreviewController.php:134 src/Rest/PreviewController.php:149
+msgid "Sorry, you are not allowed to check this post."
+msgstr ""
+
+#: src/Rest/PreviewController.php:169
+msgid "Sorry, you are not allowed to check this post as another user."
+msgstr ""
+
+#: src/Rest/PreviewController.php:181
+msgid "Sorry, you are not allowed to use this image."
+msgstr ""
+
+#. translators: %s: REST base of a taxonomy.
+#: src/Rest/PreviewController.php:198
+#, php-format
+msgid "Unknown taxonomy for this post: %s."
+msgstr ""
+
+#: src/Rules/AuthorRule.php:37
+msgid "Author is a valid user"
+msgstr ""
+
+#: src/Rules/AuthorRule.php:62
+msgid "The author for this save could not be determined, so it was not checked."
+msgstr ""
+
+#: src/Rules/AuthorRule.php:68
+msgid "Choose an author."
+msgstr ""
+
+#: src/Rules/AuthorRule.php:76
+msgid "Whether the author account exists could not be checked."
+msgstr ""
+
+#: src/Rules/AuthorRule.php:86
+msgid "The selected author no longer has an account on this site. Choose another author."
+msgstr ""
+
+#: src/Rules/CategoriesRule.php:38
+msgid "Categories are chosen"
+msgstr ""
+
+#: src/Rules/CategoriesRule.php:93
+#, php-format
+msgid "Choose at least %d category other than the default category."
+msgid_plural "Choose at least %d categories other than the default category."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: minimum number of categories.
+#: src/Rules/CategoriesRule.php:104
+#, php-format
+msgid "Choose at least %d category."
+msgid_plural "Choose at least %d categories."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Rules/ContentRule.php:38
+msgid "Content is not empty"
+msgstr ""
+
+#: src/Rules/ContentRule.php:67
+msgid "Add some content: the post body is empty."
+msgstr ""
+
+#: src/Rules/ExcerptRule.php:38
+msgid "Excerpt is written"
+msgstr ""
+
+#: src/Rules/ExcerptRule.php:67
+msgid "Write an excerpt: a short summary in the Excerpt field. An automatically generated summary does not count."
+msgstr ""
+
+#: src/Rules/FeaturedImageCheck.php:49 src/Rules/FeaturedImageRule.php:64
+msgid "The featured image for this save could not be determined, so it was not checked."
+msgstr ""
+
+#: src/Rules/FeaturedImageCheck.php:63 src/Rules/FeaturedImageRule.php:78
+msgid "Details of the featured image could not be read, so it was not checked."
+msgstr ""
+
+#: src/Rules/FeaturedImageRule.php:39
+msgid "Featured image is set"
+msgstr ""
+
+#: src/Rules/FeaturedImageRule.php:70
+msgid "Set a featured image."
+msgstr ""
+
+#: src/Rules/FeaturedImageRule.php:86
+msgid "The selected featured image no longer exists in the Media Library. Choose another image."
+msgstr ""
+
+#: src/Rules/FeaturedImageRule.php:95
+msgid "The type of the featured image could not be determined."
+msgstr ""
+
+#: src/Rules/FeaturedImageRule.php:103
+msgid "The featured image is not an image file. Choose an image."
+msgstr ""
+
+#: src/Rules/ImageAltRule.php:41
+msgid "Featured image alt text"
+msgstr ""
+
+#: src/Rules/ImageAltRule.php:67
+msgid "The featured image alt text could not be read, so it was not checked."
+msgstr ""
+
+#: src/Rules/ImageAltRule.php:78
+msgid "Add alternative text to the featured image in the Media Library, describing what it shows."
+msgstr ""
+
+#: src/Rules/ImageDimensionsRule.php:39
+msgid "Featured image minimum dimensions"
+msgstr ""
+
+#: src/Rules/ImageDimensionsRule.php:72
+msgid "The featured image dimensions could not be determined, so they were not checked."
+msgstr ""
+
+#. translators: 1: actual width, 2: actual height, 3: minimum width, 4: minimum height (all in pixels).
+#: src/Rules/ImageDimensionsRule.php:88
+#, php-format
+msgid "The featured image is %1$d × %2$d pixels. Use an image at least %3$d × %4$d pixels."
+msgstr ""
+
+#: src/Rules/ImageFormatRule.php:53
+msgid "Featured image format"
+msgstr ""
+
+#: src/Rules/ImageFormatRule.php:84
+msgid "The featured image type could not be determined, so it was not checked."
+msgstr ""
+
+#. translators: 1: the image's MIME type, 2: comma-separated list of allowed MIME types.
+#: src/Rules/ImageFormatRule.php:101
+#, php-format
+msgid "The featured image type %1$s is not allowed. Use one of: %2$s."
+msgstr ""
+
+#: src/Rules/ImageFormatRule.php:103
+msgid "(no formats are allowed)"
+msgstr ""
+
+#: src/Rules/ImageFormatRule.php:121
+msgid "The featured image file could not be read, so its actual format was not verified."
+msgstr ""
+
+#. translators: 1: declared MIME type, 2: MIME type detected from the file content.
+#: src/Rules/ImageFormatRule.php:132
+#, php-format
+msgid "The featured image file is labelled %1$s but its content is %2$s. Upload the image again in a supported format."
+msgstr ""
+
+#: src/Rules/ImageSizeRule.php:41
+msgid "Featured image maximum file size"
+msgstr ""
+
+#: src/Rules/ImageSizeRule.php:72
+msgid "The featured image file size could not be checked because the file is not readable on this server (for example, it is stored with a cloud media service)."
+msgstr ""
+
+#. translators: 1: actual file size in KiB, 2: maximum file size in KiB.
+#: src/Rules/ImageSizeRule.php:94
+#, php-format
+msgid "The featured image file is %1$s KiB. Use a file of at most %2$s KiB."
+msgstr ""
+
+#: src/Rules/TagsRule.php:32
+msgid "Tags are added"
+msgstr ""
+
+#. translators: %d: minimum number of tags.
+#: src/Rules/TagsRule.php:53
+#, php-format
+msgid "Add at least %d tag."
+msgid_plural "Add at least %d tags."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Rules/TermCountCheck.php:93
+msgid "The selected terms could not be determined for this save, so they were not checked."
+msgstr ""
+
+#: src/Rules/TextFieldCheck.php:45
+msgid "This value could not be determined for this save, so it was not checked."
+msgstr ""
+
+#: src/Rules/TextFieldCheck.php:65
+msgid "This text could not be analysed (invalid characters or unusually complex markup), so it was not checked."
+msgstr ""
+
+#: src/Rules/TitleRule.php:37
+msgid "Title is set"
+msgstr ""
+
+#: src/Rules/TitleRule.php:66
+msgid "Add a title."
+msgstr ""
+
+#: src/Rules/WordCountRule.php:40
+msgid "Content minimum word count"
+msgstr ""
+
+#: src/Rules/WordCountRule.php:85
+#, php-format
+msgid "The content has %1$d word. Write at least %2$d words."
+msgid_plural "The content has %1$d words. Write at least %2$d words."
+msgstr[0] ""
+msgstr[1] ""

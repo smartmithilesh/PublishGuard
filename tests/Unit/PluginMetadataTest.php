@@ -56,6 +56,48 @@ final class PluginMetadataTest extends TestCase {
 		$this->assertSame( 'publishguard', $this->header( self::$main, 'Text Domain' ) );
 	}
 
+	/**
+	 * WordPress.org limits (developer.wordpress.org, pages updated 2026-03-11):
+	 * header Description under 140 characters; readme short description at most
+	 * 150 characters without markup; 1 to 5 tags; Tested up to as numbers only;
+	 * readme under 10 KB.
+	 */
+	public function test_directory_limits_for_header_and_readme(): void {
+		$this->assertLessThan( 140, mb_strlen( $this->header( self::$main, 'Description' ) ) );
+
+		$short = $this->short_description();
+		$this->assertNotSame( '', $short );
+		$this->assertLessThanOrEqual( 150, mb_strlen( $short ) );
+		$this->assertSame( $short, strip_tags( $short ) );
+
+		$tags = array_filter( array_map( 'trim', explode( ',', $this->header( self::$readme, 'Tags' ) ) ) );
+		$this->assertGreaterThanOrEqual( 1, count( $tags ) );
+		$this->assertLessThanOrEqual( 5, count( $tags ) );
+
+		$this->assertMatchesRegularExpression( '/^\d+\.\d+$/', $this->header( self::$readme, 'Tested up to' ) );
+		$this->assertLessThan( 10240, strlen( self::$readme ) );
+		$this->assertStringStartsWith( "=== PublishGuard ===\n", self::$readme );
+	}
+
+	/**
+	 * No development-stage wording may reach a release (review finding 4, sprint 9).
+	 */
+	public function test_no_development_build_wording(): void {
+		foreach ( array( 'Development build', 'development build', 'Not for public distribution', 'planned as', 'nothing is enforced' ) as $phrase ) {
+			$this->assertStringNotContainsString( $phrase, self::$readme, $phrase );
+			$this->assertStringNotContainsString( $phrase, $this->header( self::$main, 'Description' ), $phrase );
+		}
+	}
+
+	public function test_domain_path_holds_current_translation_template(): void {
+		$path = $this->header( self::$main, 'Domain Path' );
+		$pot  = self::PLUGIN_DIR . $path . '/publishguard.pot';
+
+		$this->assertSame( '/languages', $path );
+		$this->assertFileExists( $pot );
+		$this->assertStringContainsString( '"Project-Id-Version: PublishGuard ' . $this->constant( 'VERSION' ) . '\n"', (string) file_get_contents( $pot ) );
+	}
+
 	public function test_files_exit_when_loaded_outside_wordpress(): void {
 		$dir   = realpath( self::PLUGIN_DIR );
 		$files = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $dir, \FilesystemIterator::SKIP_DOTS ) );
@@ -96,6 +138,15 @@ final class PluginMetadataTest extends TestCase {
 		$this->assertSame( 1, $found, "Header {$name} not found." );
 
 		return trim( $match[1] );
+	}
+
+	/**
+	 * The short description: the first non-empty line after the readme header block.
+	 */
+	private function short_description(): string {
+		$parts = preg_split( '/\R\R/', trim( self::$readme ), 3 );
+
+		return trim( (string) ( $parts[1] ?? '' ) );
 	}
 
 	private function constant( string $name ): string {

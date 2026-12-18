@@ -86,6 +86,12 @@ Status notation: [ ] not started; [x] evidenced complete. Starter scaffold exist
     - owner review and merge.
     - Not run: Plugin Check (download not permitted; runtime checks change the site), WordPress 6.7 and PHP 8.2/8.3, MySQL 8, multisite, screen readers/RTL/mobile, clean-WordPress ZIP install.
 - [ ] PG-013 Free packaging, directory submission checklist, review response.
+  - 2026-12-18 (branch `feature/sprint-10`): release candidate prepared, **not submitted**.
+    - readme.txt rewritten for the directory (truthful description, checks, paths, limitations, privacy, public source and build steps, FAQ, `Tested up to: 7.2`, 5 tags, current-release changelog); header Description and `Domain Path` (review finding 4).
+    - `languages/publishguard.pot` (176 entries, reproducible; core's "tag delimiter" excluded); `PluginMetadataTest` enforces directory limits and bans development wording (2/2 mutants killed).
+    - docs/SUBMISSION.md: blockers, form text, guideline check, reviewer response template; RELEASE_CHECKLIST status.
+    - Evidence: `composer check` exit 0 (409 tests, 1788 assertions); `smoke` and `smoke:lifecycle` pass with the synced plugin; candidate ZIP in QA_REPORT.
+  - **Remaining (owner)**: wordpress.org username (Contributors); name/trademark approval (PG-001); WordPress 6.7 test or raised minimum; Plugin Check; clean-WordPress install; screenshots; version number; approval to submit.
 - [ ] PG-014 Pro dependency, profiles, declarative rules; T17.
 - [ ] PG-015 Audit/retention/export; T18/T19.
 - [ ] PG-016 Reports if time allows; otherwise backlog.

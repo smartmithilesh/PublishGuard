@@ -121,3 +121,13 @@
 - **A test run that did not run is a failure**: runners that load WordPress fail if it stops while loading (`wp_die()` exits 0), and `compat:old-php` requires both PHP's exit status and its success line. Found 2026-12-18 with MariaDB stopped. Every rolled-back suite checks `SELECT @@in_transaction` before writing, after the 2026-12-17 perf incident (31 test posts and a category committed, then removed exactly).
 - **Plugin Check not run**: downloading WP-CLI and Plugin Check was not permitted, and its runtime checks add tables and an object-cache drop-in to the site. Deferred to sprint 10 with the owner's approval of an environment.
 - **Version 0.8.0** (candidate for owner review; not a release).
+
+## 2026-12-18 — Sprint 10 Free release candidate (owner: project owner; implemented by coding agent)
+- **Directory rules read on 2026-12-18** (guidelines, readme and header pages last updated 2026-03-11). Limits that can be checked mechanically are enforced by `PluginMetadataTest`, so later edits cannot break them unnoticed.
+- **`Tested up to: 7.2`**, the only version tested. `Requires at least: 6.7` is kept as proposed in the product spec, but it is **unverified** and blocks submission until the owner chooses: test 6.7 on a disposable install, or raise the minimum to 7.2.
+- **Readme changelog keeps only the current release**, as the readme guidance recommends. Versions 0.1–0.7 were never distributed; their history stays in CHANGELOG.md.
+- **Public source via the GitHub repository** (it answers anonymously with 200) plus the shipped `assets/src`, which satisfies guideline 4 (source and build tools publicly available).
+- **No `Contributors`, `Author` or `Plugin URI` invented**: they need the owner's real account and site. Plugin Check will report the missing `Contributors` until then.
+- **POT shipped in `languages/`**: WordPress.org serves translations as language packs, so the template is for translators and checks, and `wp_set_script_translations()` now points at a folder that exists (review finding 13).
+- **Version stays 0.8.0** until the owner picks the first public version; the candidate ZIP hash changes because readme, header and POT changed.
+- **Screenshots, Plugin Check and the clean install not done**: each needs owner approval (docs/SUBMISSION.md).

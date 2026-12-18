@@ -19,7 +19,10 @@ xgettext "${common[@]}" --language=PHP \
 xgettext "${common[@]}" --language=JavaScript --keyword=__ --keyword=_x:1,2c --keyword=_n:1,2 --keyword=_nx:1,2,4c \
 	assets/src/*.js -o "$tmp/js.pot"
 mkdir -p languages
-msgcat --use-first --sort-by-file --width=200 "$tmp/php.pot" "$tmp/js.pot" \
+# Drop strings looked up in WordPress core's text domain on purpose (the
+# "tag delimiter" comma, as in core): translating them here would have no effect.
+msgcat --use-first --sort-by-file --width=200 "$tmp/php.pot" "$tmp/js.pot" -o "$tmp/all.pot"
+msggrep --invert-match --msgctxt --regexp='^tag delimiter$' --sort-by-file --width=200 "$tmp/all.pot" \
 	| sed -e 's/^"Content-Type: text\/plain; charset=CHARSET\\n"/"Content-Type: text\/plain; charset=UTF-8\\n"/' \
 	      -e '/^"POT-Creation-Date:/d' \
 	      -e '1,4d' \
