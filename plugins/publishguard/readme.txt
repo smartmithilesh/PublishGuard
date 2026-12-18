@@ -1,9 +1,9 @@
 === PublishGuard ===
 Tags: editorial, publishing, checklist, featured image, workflow
-Requires at least: 6.7
+Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.8.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,7 +111,7 @@ Yes, for post types with an admin screen. Checks a post type cannot use (for
 example image checks when it has no featured image support) are skipped.
 
 == Changelog ==
-= 0.8.0 =
+= 1.0.0 =
 * First public release: featured image and content checks with Disabled,
   Warn or Block per check; enforcement in the block editor, REST API, classic
   editor, Quick and Bulk Edit, programmatic saves and scheduled posts; and an

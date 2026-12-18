@@ -91,7 +91,7 @@ Status notation: [ ] not started; [x] evidenced complete. Starter scaffold exist
     - `languages/publishguard.pot` (176 entries, reproducible; core's "tag delimiter" excluded); `PluginMetadataTest` enforces directory limits and bans development wording (2/2 mutants killed).
     - docs/SUBMISSION.md: blockers, form text, guideline check, reviewer response template; RELEASE_CHECKLIST status.
     - Evidence: `composer check` exit 0 (409 tests, 1788 assertions); `smoke` and `smoke:lifecycle` pass with the synced plugin; candidate ZIP `dist/publishguard-0.8.0.zip` SHA-256 `54520dccb2438e4c765b58b330b92a81bb956976324b977313aea1460c9f61e1` (commit `e736d98`, 66 files, reproducible, byte-identical, no dev files).
-  - **Remaining (owner)**: wordpress.org username (Contributors); name/trademark approval (PG-001); WordPress 6.7 test or raised minimum; Plugin Check; clean-WordPress install; screenshots; version number; approval to submit.
+  - **Remaining (owner)**: wordpress.org username (Contributors); name/trademark approval (PG-001); Plugin Check; clean-WordPress install; screenshots; approval to submit. (Resolved 2026-12-18: version 1.0.0, minimum WordPress 7.2.)
 - [ ] PG-014 Pro dependency, profiles, declarative rules; T17.
 - [ ] PG-015 Audit/retention/export; T18/T19.
 - [ ] PG-016 Reports if time allows; otherwise backlog.

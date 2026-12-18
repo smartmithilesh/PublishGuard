@@ -8,8 +8,10 @@
  * a temporary admin session and category and removes them, the posts created
  * here and any editor preferences afterwards (see that file).
  *
- * Requires the rules title_required and categories_required set to Block for
- * posts (the scenarios configure nothing themselves).
+ * The helper supplies the test's own policy in memory (title_required and
+ * categories_required at Block for posts, everything else off) and shows the
+ * checklist box even if the user collapsed it, only for requests carrying this
+ * run's cookie. The site's stored settings and the owner's browser are unaffected.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';

@@ -93,7 +93,7 @@ Mutation check of the review fixes: 5 hand-made mutants, all killed. Two survive
 
 ## Not run, or untested (no claim is made for these)
 - **Plugin Check** (static and runtime). Runtime checks would also create temporary tables and an object-cache drop-in on the site, so they need an owner-approved environment. To do before submission (sprint 10).
-- Minimum versions: WordPress 6.7 and PHP 8.2/8.3 not run (only WordPress 7.2 with PHP 8.4.21).
+- Minimum versions: PHP 8.2/8.3 not run (only PHP 8.4.21). WordPress minimum raised to 7.2, the tested version (2026-12-18).
 - MySQL 8 and other database servers; multisite (no network install available); Windows/macOS servers.
 - Screen readers (NVDA/VoiceOver), RTL, mobile editor, browsers other than Chromium.
 - Install of the candidate ZIP on a clean WordPress (no second WordPress allowed); the ZIP was checked by contents, lint and byte comparison with the source.

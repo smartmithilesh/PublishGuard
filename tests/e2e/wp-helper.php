@@ -74,10 +74,36 @@ if ( 'begin' === $publishguard_command ) {
 		mkdir( $publishguard_mu_dir, 0755 );
 		$created_dir = true;
 	}
+	// The test's own policy, independent of what the site owner has configured:
+	// only title_required and categories_required at Block, everything else off.
+	$settings          = \PublishGuard\Settings\SettingsSchema::defaults();
+	$settings['rules'] = array(
+		'title_required'      => array(
+			'action'     => 'block',
+			'parameters' => array(),
+		),
+		'categories_required' => array(
+			'action'     => 'block',
+			'parameters' => array(
+				'min_count'              => 1,
+				'count_default_category' => false,
+			),
+		),
+	);
+
+	// Everything below applies only to requests carrying this run's random cookie:
+	// the owner's own browser sees the site unchanged.
 	file_put_contents(
 		$publishguard_mu_file,
 		"<?php\n// Temporary: PublishGuard browser test. Deleted by tests/e2e/wp-helper.php end.\n"
 		. "defined( 'ABSPATH' ) || exit;\n"
+		. 'if ( isset( $_COOKIE[\'pg_e2e_run\'] ) && hash_equals( ' . var_export( $secret, true ) . ", (string) \$_COOKIE['pg_e2e_run'] ) ) {\n"
+		. "\t// Test settings in memory; the stored option is never read or changed.\n"
+		. "\tadd_filter( 'pre_option_publishguard_settings', static fn() => " . var_export( $settings, true ) . ", 1000 );\n"
+		. "\t// Meta boxes the user collapsed or hid (user preferences) are shown for the test only.\n"
+		. "\tadd_filter( 'get_user_option_closedpostboxes_post', '__return_empty_array', 1000 );\n"
+		. "\tadd_filter( 'get_user_option_metaboxhidden_post', '__return_empty_array', 1000 );\n"
+		. "}\n"
 		. 'if ( isset( $_COOKIE[\'pg_e2e_block_editor\'] ) && hash_equals( ' . var_export( $secret, true ) . ", (string) \$_COOKIE['pg_e2e_block_editor'] ) ) {\n"
 		. "\tadd_filter( 'use_block_editor_for_post_type', '__return_true', 1000 );\n"
 		. "\tadd_filter( 'use_block_editor_for_post', '__return_true', 1000 );\n"
@@ -119,6 +145,12 @@ if ( 'begin' === $publishguard_command ) {
 				array(
 					'name'   => LOGGED_IN_COOKIE,
 					'value'  => wp_generate_auth_cookie( $user, $expires, 'logged_in', $token ),
+					'domain' => $host,
+					'path'   => '/',
+				),
+				array(
+					'name'   => 'pg_e2e_run',
+					'value'  => $secret,
 					'domain' => $host,
 					'path'   => '/',
 				),

@@ -7,11 +7,11 @@ Status 2026-12-18: **not ready to submit**. Prepared by the coding agent for the
 |---|---|---|---|
 | 1 | `Contributors:` is missing from readme.txt | It must list real wordpress.org usernames (case sensitive). The submitting account becomes the plugin owner. | Owner: wordpress.org username |
 | 2 | Name and slug not cleared (PG-001) | Guideline 17: no trademark as the first term of the slug, no implied affiliation. The slug comes from the plugin name and cannot be changed after approval. | Owner: name/trademark/domain check, or a new name |
-| 3 | `Requires at least: 6.7` is not tested | The release checklist forbids unverified compatibility claims. Only WordPress 7.2 was tested. | Owner: either allow a disposable WordPress 6.7 to test on, or raise the minimum to 7.2 |
+| 3 | ~~`Requires at least: 6.7` not tested~~ | **Resolved 2026-12-18**: minimum raised to 7.2, the tested version (owner decision). | — |
 | 4 | Plugin Check not run | AGENTS.md and the release checklist require it before release, and the directory review runs the same checks. | Owner: approve downloading WP-CLI and Plugin Check, and where to run its runtime checks (they add tables and an object-cache drop-in) |
 | 5 | ZIP not installed on a clean WordPress | Sprint 10 gate: install, upgrade and uninstall the ZIP on a clean site. The owner's rule is no second WordPress and no new database. | Owner: allow a temporary clean install, or accept recording the step as not run |
 | 6 | Screenshots | Optional for submission, but expected on the listing. They must come from the working plugin. | Owner: OK to capture from the dev site (no private posts shown) |
-| 7 | Version number | 0.8.0 is a development number. A first public release is often 1.0.0. | Owner decision; changing it needs a rebuild and a new hash |
+| 7 | ~~Version number~~ | **Resolved 2026-12-18**: 1.0.0 (owner decision). | — |
 
 ## What to submit
 - **Form**: https://wordpress.org/plugins/developers/add/ (logged in as the owner's account).

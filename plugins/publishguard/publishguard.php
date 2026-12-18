@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       PublishGuard
  * Description:       Checks posts before they are published: featured image, title, word count, terms, excerpt and author. Each check warns or blocks.
- * Version:           0.8.0
- * Requires at least: 6.7
+ * Version:           1.0.0
+ * Requires at least: 7.2
  * Requires PHP:      8.2
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -22,9 +22,9 @@ namespace PublishGuard;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '0.8.0';
+const VERSION     = '1.0.0';
 const MIN_PHP     = '8.2';
-const MIN_WP      = '6.7';
+const MIN_WP      = '7.2';
 const PLUGIN_FILE = __FILE__;
 
 /**

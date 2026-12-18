@@ -47,9 +47,9 @@ final class PluginMetadataTest extends TestCase {
 		$this->assertSame( '8.2', $this->constant( 'MIN_PHP' ) );
 		$this->assertSame( '8.2', $this->header( self::$readme, 'Requires PHP' ) );
 
-		$this->assertSame( '6.7', $this->header( self::$main, 'Requires at least' ) );
-		$this->assertSame( '6.7', $this->constant( 'MIN_WP' ) );
-		$this->assertSame( '6.7', $this->header( self::$readme, 'Requires at least' ) );
+		$this->assertSame( '7.2', $this->header( self::$main, 'Requires at least' ) );
+		$this->assertSame( '7.2', $this->constant( 'MIN_WP' ) );
+		$this->assertSame( '7.2', $this->header( self::$readme, 'Requires at least' ) );
 	}
 
 	public function test_text_domain_matches_plugin_slug(): void {

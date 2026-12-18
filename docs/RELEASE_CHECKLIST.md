@@ -22,7 +22,7 @@ Pro release: separate ZIP, compatible Free dependency and Update URI, licensing 
 | Works without keys, remote calls, locked code | Done: no HTTP (asserted by suites), no Pro code in Free |
 | GPL, licenses, source/build instructions | Done: LICENSE shipped, no bundled third-party code, readme "Source code" section links the public repository |
 | No obfuscation, tracking, intrusive upsells, external assets | Done |
-| Headers and readme accurate | Done except `Contributors` (missing) and `Requires at least: 6.7` (untested); `Tested up to: 7.2` = tested version; limits checked by `PluginMetadataTest` |
+| Headers and readme accurate | Done except `Contributors` (missing); version 1.0.0, `Requires at least: 7.2` (tested version); `Tested up to: 7.2` = tested version; limits checked by `PluginMetadataTest` |
 | Supported paths, limitations, FAQ, setup, privacy | Done in readme.txt |
 | i18n, names, sanitization, capabilities, escaping, SQL | Done: sprint 9 review and suites; POT in `languages/` (176 entries) |
 | Plugin Check, PHPCS, lint, tests, browser QA | PHPCS, lint, unit, WordPress suites and browser done (QA_REPORT). **Plugin Check not run** |
