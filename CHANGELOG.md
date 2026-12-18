@@ -1,4 +1,28 @@
 # Changelog
+## 0.8.0: sprint 9 QA (development build, release candidate for owner review, unreleased)
+Evidence: docs/QA_REPORT.md. The independent review found no critical issues; every high finding is fixed.
+- **Fix (high)**: when a due scheduled post was blocked, WP-Cron moved it to draft with `wp_update_post()`. With no current user, KSES then stripped markup (iframes, scripts, forms) from its content, title and excerpt. It is now a status-only change, as in core's `wp_publish_post()`, and the content stays byte-identical.
+- **Fix (high)**: category and tag IDs that do not exist, and category names given through `tax_input` on the core path, counted towards `categories_required`/`tags_required`. Core drops them, so such a post was published with no category. Term lists now follow core.
+- **Fix (medium)**: content over about 1 MB inside an HTML comment or a script/style/template block made content rules unevaluable (PCRE backtrack limit). `Domain\Text` now strips with a linear scanner.
+- **Fix (medium)**: the block editor serialized the whole post on every keystroke. Content is now read only when a check runs.
+- **Fix (low)**:
+  - the preview route requires `edit_others_posts` to check as another author, and `read_post` on the featured image;
+  - autosave routes are matched exactly;
+  - an exception thrown by a `publishguard_validation_context` filter is contained, and the original context is used.
+- **Fix**: `uninstall.php` returns early on PHP below 8.2. Before, deleting the inactive plugin on PHP 7.4–8.1 failed with a parse error.
+- Tooling:
+  - `composer perf` (latency, rolled back, checks `@@in_transaction`);
+  - `composer compat:old-php`;
+  - `composer build:zip` (reproducible candidate ZIP with SHA-256);
+  - `scripts/make-pot.sh`;
+  - preview access checks over HTTP in `test:e2e`;
+  - every rolled-back suite checks `@@in_transaction` before writing.
+- **Fix (tests)**:
+  - the smoke and perf runners reported success when WordPress stopped while loading (for example without a database connection), because `wp_die()` exits 0;
+  - `compat:old-php` always exited 0.
+  
+  Both now fail.
+- Open for sprint 10: release metadata (review finding 4), Plugin Check, POT in `languages/`.
 ## Unreleased — sprint 8 SEO adapter design (no plugin change; version stays 0.7.0)
 - docs/SEO_ADAPTERS.md: compatibility report for Yoast SEO 29.1, Rank Math 1.0.285 and All in One SEO 5.0.6.2, read from their public ZIPs and **untested at runtime**. Covers where each stores title, description, focus keyword and noindex; explicit versus computed values; and when the editor's values reach the server. In the block editor, by default, all three save in a separate request, so publish-time checks see only the last save. Adapter interface, four planned Pro rules and the Pro backlog.
 - `tests/fixtures/seo/contract.json` (21 cases) and `SeoAdapterContractTest` (23 tests): fixture shape, coverage per vendor and a reference normaliser kept in the test. The Pro adapters must pass the same fixtures.

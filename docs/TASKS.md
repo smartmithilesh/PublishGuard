@@ -68,6 +68,19 @@ Status notation: [ ] not started; [x] evidenced complete. Starter scaffold exist
     - Evidence: public ZIPs of Yoast SEO 29.1, Rank Math 1.0.285 and AIOSEO 5.0.6.2 read as source (hashes recorded); `composer check` exit 0 with `SeoAdapterContractTest` 23 tests; 4/4 wrong-fixture mutants killed.
     - **Remaining (untested)**: no vendor installed or run; save-order findings not observed in a browser; premium editions not read. No adapter code by design.
 - [ ] PG-012 Security/performance/compatibility run; T14/T15/T22.
+  - 2026-12-17/18 (branch `feature/sprint-09`, version 0.8.0): evidence table, latency, review findings and untested combinations in docs/QA_REPORT.md.
+    - Independent review (`sprints/review.md`): 0 critical, 2 high, 3 medium, 8 low. Fixed: both highs (cron KSES strip, nonexistent term IDs), mediums 3 and 5 (PCRE backtrack, editor per-keystroke serialization), lows 8 and 9 (autosave route anchor, preview privacy). The throwing context filter is now contained. Medium 4 (release metadata) moved to PG-013. Lows 6/7/12 backlog, 10/13 accepted, 11 not reproducible. 5/5 mutants of the fixes killed.
+    - Also fixed: `uninstall.php` on PHP < 8.2. Two test-harness defects that could report a pass without running were found 2026-12-18 and fixed: smoke/perf on `wp_die()` while loading, and `compat:old-php` exit status.
+    - Evidence 2026-12-18 (PHP 8.4.21):
+      - `composer check` exit 0 (lint 91 files; WPCS clean; PHPUnit 406 tests, 1753 assertions);
+      - `composer audit` no advisories; `npm audit --omit=dev` 0;
+      - `lint:js` exit 0; `test:js` 10/10; `npm run build` byte-identical to the committed build.
+    - Evidence 2026-12-17 (WordPress 7.2, MariaDB 10.4.32): smoke 20/20, media 52/52, content 36/36, publishing, admin 53/53, lifecycle 33/33; `test:e2e` 14/14; `perf` (before the scanner change).
+  - **Remaining**:
+    - rerun the site suites, `perf`, `compat:old-php` (with the guard-removal mutant) and `test:e2e` on 2026-12-18 code (MariaDB/Apache were stopped);
+    - candidate ZIP and SHA-256;
+    - owner review and merge.
+    - Not run: Plugin Check (download not permitted; runtime checks change the site), WordPress 6.7 and PHP 8.2/8.3, MySQL 8, multisite, screen readers/RTL/mobile, clean-WordPress ZIP install.
 - [ ] PG-013 Free packaging, directory submission checklist, review response.
 - [ ] PG-014 Pro dependency, profiles, declarative rules; T17.
 - [ ] PG-015 Audit/retention/export; T18/T19.

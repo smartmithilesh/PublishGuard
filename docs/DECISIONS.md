@@ -110,3 +110,14 @@
 - **`fresh` flag**: in the block editor all three vendors save SEO fields outside the publish request by default. Facts are therefore fresh only at scheduled publication or when sent in the same request (Yoast REST meta); stale facts are NOT_EVALUATED. This keeps the promise of no false blocks and no false passes, at the cost of mostly warnings in the block editor.
 - **Single vendor**: with several SEO plugins active the answer is NOT_EVALUATED (`seo.multiple_vendors`) rather than a guess about which one wins.
 - **Free prerequisite deferred** to sprint 11 with the first consumer: pass the REST request (or `null`) to `publishguard_validation_context`.
+
+## 2026-12-17/18 — Sprint 9 QA (owner: project owner; implemented by coding agent)
+- **Scheduled block changes only the status**: `wp_update_post()` re-sanitizes the whole post, and in WP-Cron (no user) KSES strips markup an editor was allowed to write. The block now does what core's `wp_publish_post()` does: update `post_status` on the row, clean the post cache and fire `transition_post_status`. Alternative rejected: wrapping `wp_update_post()` in `kses_remove_filters()`/`kses_init()`, because it still runs every other `wp_insert_post` filter on stored data.
+- **Term lists follow core, not the request**: an ID counts only if it exists in that taxonomy; on the core path, hierarchical input goes through `intval` as in `wp_set_post_terms()`. A rule must judge what will be stored, not what was sent.
+- **Linear text scanner** instead of a larger PCRE backtrack limit: changing `pcre.backtrack_limit` affects the whole request, and any limit can still be exceeded.
+- **Editor reads content lazily**: change detection uses cheap fields plus the entity's edits reference; the post is serialized once, when a check runs.
+- **Review lows accepted or backlogged** (QA_REPORT "Independent review"): 6 and 7 backlog (no publish bypass shown on a supported path); 10 accepted (sprint 6 decision); 11 not reproducible; 12 backlog; 13 accepted / sprint 10.
+- **Uninstall on old PHP**: WordPress lets a plugin with `Requires PHP: 8.2` sit inactive on older PHP and runs `uninstall.php` when it is deleted. It returns early below 8.2 and keeps the data, so deleting works.
+- **A test run that did not run is a failure**: runners that load WordPress fail if it stops while loading (`wp_die()` exits 0), and `compat:old-php` requires both PHP's exit status and its success line. Found 2026-12-18 with MariaDB stopped. Every rolled-back suite checks `SELECT @@in_transaction` before writing, after the 2026-12-17 perf incident (31 test posts and a category committed, then removed exactly).
+- **Plugin Check not run**: downloading WP-CLI and Plugin Check was not permitted, and its runtime checks add tables and an object-cache drop-in to the site. Deferred to sprint 10 with the owner's approval of an environment.
+- **Version 0.8.0** (candidate for owner review; not a release).

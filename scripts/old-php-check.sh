@@ -17,10 +17,13 @@ for v in 7.2 7.3 7.4 8.0 8.1; do
 		if ! "$bin" -l "$plugin/$f" >/dev/null 2>&1; then echo "php$v: $f does not parse"; status=1; fi
 	done
 	for mode in default optin; do
-		out="$("$bin" "$root/tests/compat/uninstall-old-php.php" "$wp" "$mode" 2>&1 | grep -v -i 'deprecated' | tail -1)"
-		rc=${PIPESTATUS[0]}
-		echo "php$v uninstall ($mode): $out"
-		[ "$rc" -eq 0 ] || status=1
+		# Capture PHP's own exit status (not the status of a filter in a pipe), and
+		# require the success line: wp_die() while loading WordPress exits 0 silently.
+		raw="$("$bin" "$root/tests/compat/uninstall-old-php.php" "$wp" "$mode" 2>&1)"
+		rc=$?
+		out="$(printf '%s\n' "$raw" | grep -v -i 'deprecated' | sed '/^[[:space:]]*$/d' | tail -1)"
+		echo "php$v uninstall ($mode, exit $rc): ${out:-no output}"
+		if [ "$rc" -ne 0 ] || [[ "$out" != *"no fatal; settings unchanged" ]]; then status=1; fi
 	done
 done
 [ "$found" -eq 1 ] || { echo "No PHP below 8.2 found (php7.2 ... php8.1); nothing checked."; exit 2; }

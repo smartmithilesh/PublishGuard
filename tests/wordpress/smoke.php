@@ -58,11 +58,20 @@ set_error_handler(
 	}
 );
 
+// Set once the runner has returned. wp_die() (for example "Error establishing a
+// database connection" while loading WordPress) exits with status 0, which would
+// otherwise report a run in which no check executed as a pass.
+$GLOBALS['publishguard_smoke_finished'] = false;
+
 register_shutdown_function(
 	static function (): void {
 		$error = error_get_last();
 		if ( null !== $error && in_array( $error['type'], array( E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR ), true ) ) {
 			fwrite( STDOUT, "not ok - fatal error: {$error['message']} at {$error['file']}:{$error['line']}\n" );
+		}
+		if ( true !== $GLOBALS['publishguard_smoke_finished'] ) {
+			fwrite( STDOUT, "not ok - the run stopped before the checks finished (WordPress exited early, for example without a database connection)\n" );
+			exit( 1 );
 		}
 	}
 );
@@ -77,4 +86,7 @@ $_SERVER['REQUEST_URI'] = $_SERVER['REQUEST_URI'] ?? '/';
 require $publishguard_wp_path . '/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 
-exit( ( new PublishGuardSmokeRunner( $publishguard_kit_dir ) )->run( $publishguard_lifecycle, $publishguard_media, $publishguard_content, $publishguard_publish, $publishguard_admin ) );
+$publishguard_exit = ( new PublishGuardSmokeRunner( $publishguard_kit_dir ) )->run( $publishguard_lifecycle, $publishguard_media, $publishguard_content, $publishguard_publish, $publishguard_admin );
+
+$GLOBALS['publishguard_smoke_finished'] = true;
+exit( $publishguard_exit );

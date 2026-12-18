@@ -30,7 +30,21 @@ $publishguard_wp = rtrim( (string) ( getenv( 'PUBLISHGUARD_WP_PATH' ) ?: '/opt/l
 define( 'DISABLE_WP_CRON', true );
 $_SERVER['HTTP_HOST']   = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $_SERVER['REQUEST_URI'] = $_SERVER['REQUEST_URI'] ?? '/';
+
+// wp_die() while loading (for example without a database connection) exits with
+// status 0; report that as a failure instead of an empty successful run.
+$GLOBALS['publishguard_perf_loaded'] = false;
+register_shutdown_function(
+	static function (): void {
+		if ( true !== $GLOBALS['publishguard_perf_loaded'] ) {
+			fwrite( STDERR, "WordPress did not finish loading (for example, no database connection); nothing was measured.\n" );
+			exit( 2 );
+		}
+	}
+);
+
 require $publishguard_wp . '/wp-load.php';
+$GLOBALS['publishguard_perf_loaded'] = true;
 
 if ( ! class_exists( \PublishGuard\Publishing\Api::class ) ) {
 	fwrite( STDERR, "PublishGuard is not active.\n" );
